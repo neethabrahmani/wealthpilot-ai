@@ -102,7 +102,7 @@ src/wealthpilot/
 dashboard/      Streamlit app (optional; presentation only)
 examples/       example upload dataset + blank templates (generated: make examples)
 config/         scenario (seeds), market, clients, strategy JSON
-tests/          unit/ invariants/ integration/ adversarial/ e2e/  (+ shared factories, oracle)
+tests/          unit/ invariants/ integration/ adversarial/ e2e/ datasets/ dashboard/  (+ shared factories, oracle)
 docs/           requirements mapping, module guides, AI assistance audit log
 Dockerfile  Makefile  pyproject.toml  requirements.lock / requirements-dashboard.lock (hash-pinned)  SUBMISSION.md
 ```

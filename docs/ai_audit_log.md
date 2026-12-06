@@ -204,3 +204,31 @@ The candidate reviews and approves each phase. Rules for this project: no fabric
 | 3 Agents | 10–17 | corrective trims skipped; hidden breaches under extreme data |
 | Safety review | 18–21 | "sells are always safe" (fixed by fail-closed + I10) |
 | 4 Submission | 22–26 | Docker mount permission failure; unsafe clean target |
+
+---
+
+## Dashboard extension (branch `feature/wealthpilot-dashboard`, not part of the submitted commit)
+
+### 27. Charts plotted days in alphabetical order (presentation bug, found by looking at screenshots)
+- **What the AI wrote:** chart data indexed by day labels as *strings* ("0", "1", ..., "503").
+- **What happened:** Streamlit sorted the axis as text (0, 1, 10, 100, 101, ...), so the value and drawdown charts showed false spikes. All automated tests passed; the bug was visible only in a real-browser screenshot.
+- **Fix:** a numeric day index, or real dates for uploaded data.
+
+### 28. Run Simulation stayed disabled after loading data (state bug, found by an AppTest)
+- **What happened:** the sidebar is drawn before the page. After **Use this dataset** or **Load Sample Data** changed the session, the already-drawn Run button stayed disabled until the next click anywhere.
+- **Fix:** `st.rerun()` after the data changes, with the confirmation message carried across. **Regression:** `test_example_upload_validate_confirm_run_and_inspect` asserts the button is enabled immediately.
+
+### 29. An example dataset that exposed a liveness limit of the existing gate
+- **What the AI wrote:** the example holdings put 8% in each of three instruments. For one client, that was above its 7% position cap in three places at once.
+- **What happened:** 450 rejected corrective sells. The fee of each sell slightly raises the other over-cap weights, and the strict non-worsening rule rejects that. The run was safe (nothing worsened), but that client could never be corrected.
+- **Fix:** the example now stays within every cap, apart from one deliberate breach and one unsuitable holding, which are corrected within 1 day. The engine was **not** changed (that would relax a safety rule). The behaviour is pinned by `test_portfolio_starting_with_several_breaches_stays_safe_known_liveness_limit` and documented in `docs/dashboard.md`.
+
+### 30. Weak or wrong tests written by the AI, fixed before commit
+- A tamper test edited a JSON line so that it no longer parsed. That tested the parser, not the hash chain. It now changes one value inside a valid record and expects `AuditIntegrityError`.
+- A fail-closed test with uploads looked at the *final* portfolio instead of the holdings on each day, so it could not fail. It now replays holdings day by day and asserts no fill on any day a held symbol has no quote.
+- A test compared a tuple with a list (it failed although the behaviour was right).
+- The audit view read the client from `client_id`, but MONITOR events store it under `client`. Found by checking real payloads before writing the view tests.
+
+### 31. Windows gap in the hash-pinned locks
+- `pytest` (and `click`) need `colorama` on Windows. The lock resolver ran on Linux and left it out, so `pip install --require-hashes` would fail on native Windows. That applies to the submitted `requirements.lock` too; Docker, Linux and macOS are unaffected.
+- **Fix (this branch only):** `colorama` is pinned with hashes in `requirements-dashboard.lock`. The submitted lock is not changed here.
