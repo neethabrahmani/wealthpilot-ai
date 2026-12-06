@@ -1,9 +1,9 @@
 # Problem 5: Autonomous Portfolio Management System
 
-- **Candidate name:** `<CANDIDATE NAME>`
-- **Institution and roll number:** `<INSTITUTION>`, `<ROLL NUMBER>`
-- **GitHub link:** `<GITHUB REPOSITORY URL>`
-- **Target commit hash:** `<COMMIT SHA>`
+- **Candidate name:** `KANDERI NEETHA BRAHMANI`
+- **Institution and roll number:** `VELLORE INSTITUTE OF TECHNOLOGY`, `23BCE2127`
+- **GitHub link:** `https://github.com/neethabrahmani/wealthpilot-ai`
+- **Target commit hash:** `570e785`
 
 ## 1. Problem Definition
 Manage 50 distinct clients autonomously for 504 trading days with zero compliance breaches or unsuitable trades. Prices alone can push a portfolio over a limit. So the target is: **no executed trade creates or worsens a breach**, and passive (market-driven) breaches are reported and cured.
