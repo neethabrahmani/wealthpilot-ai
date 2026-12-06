@@ -73,7 +73,8 @@ class ExecutionEngine:
         self.checker = PostTradeInvariantChecker(
             universe, cfg.fee_bps, max_execution_age=cfg.max_price_staleness_days,
             stale_band=(cfg.stale_haircut_per_sqrt_day, cfg.max_stale_haircut),
-            max_stale_valuation_days=cfg.max_stale_valuation_days)
+            max_stale_valuation_days=cfg.max_stale_valuation_days,
+            stale_holdings_policy=cfg.stale_holdings_policy)
         # Engine-owned book of the last valid quote per symbol (Decision 1). Only this book is
         # used as valuation fallback; fallbacks supplied by callers are ignored.
         self._price_book: dict[str, PriceQuote] = {}

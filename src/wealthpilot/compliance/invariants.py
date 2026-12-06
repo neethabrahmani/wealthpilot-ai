@@ -22,6 +22,8 @@ I7  order size is within the fat-finger cap
 I8  if any holding is valued at a stale price, a buy is compliant in the WORST case of the
     stale prices' uncertainty bands (Decision 1: stale data must never hide a breach)
 I9  the execution price is a fresh, same-day quote (Decision 2: stale prices are never execution prices)
+I10 fail-closed (default): no trade executes while any holding lacks a fresh price, because
+    compliance at true prices cannot then be verified (a sell's fee can worsen a hidden breach)
 """
 
 from __future__ import annotations
@@ -129,8 +131,9 @@ def suitability_violations(order: Order, policy: ClientPolicy, universe: Univers
 class PostTradeInvariantChecker:
     def __init__(self, universe: Universe, fee_bps: Decimal, *, max_execution_age: int = 0,
                  stale_band: tuple[Decimal, Decimal] = (Decimal("0.05"), Decimal("0.50")),
-                 max_stale_valuation_days: int = 10):
+                 max_stale_valuation_days: int = 10, stale_holdings_policy: str = "fail_closed"):
         self.universe = universe
+        self.stale_holdings_policy = stale_holdings_policy
         self.fee_bps = fee_bps
         self.max_execution_age = max_execution_age
         self.stale_band = stale_band
@@ -194,6 +197,13 @@ class PostTradeInvariantChecker:
                 for label, excess in wc_after.items():
                     if excess > wc_before.get(label, ZERO):
                         v.append(f"I8 worst-case breach created/worsened under stale valuation: {label}")
+
+        # I10 fail-closed: no trade at all while any holding lacks a fresh price (independent re-check)
+        if self.stale_holdings_policy == "fail_closed":
+            held = set(before.positions) | set(after.positions)
+            unverifiable = sorted(s for s in held if _price_and_age(snapshot, s)[1] > self.max_execution_age)
+            if unverifiable:
+                v.append(f"I10 trade executed while holdings lacked a fresh price: {unverifiable}")
 
         # I7 order size
         nav_before = before.cash + sum((_price(snapshot, s) * q for s, q in before.positions.items()), ZERO)

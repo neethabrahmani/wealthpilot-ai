@@ -19,8 +19,13 @@ from wealthpilot.domain.money import ZERO
 BAND = (Decimal("0.05"), Decimal("0.50"), 0)
 
 
-def verify_run(path, accounts, engine, policy_at=None, days=None) -> dict:
-    """``policy_at(cid, day)`` returns the policy in force (defaults to the initial policy)."""
+def verify_run(path, accounts, engine, policy_at=None, days=None, fail_closed: bool = True) -> dict:
+    """``policy_at(cid, day)`` returns the policy in force (defaults to the initial policy).
+
+    With ``fail_closed`` (the gate's default) two more checks apply to every fill:
+    * every holding had a fresh quote that day (else the fill should have been refused), and
+    * the fill created or worsened NO breach measured at TRUE prices, which the system never sees.
+    """
     ledgers = {a.client_id: a.initial_portfolio for a in accounts}
     initial = {a.client_id: a.policy for a in accounts}
     policy_at = policy_at or (lambda cid, day: initial[cid])
@@ -29,7 +34,7 @@ def verify_run(path, accounts, engine, policy_at=None, days=None) -> dict:
         for f in engine.fills(a.client_id):
             fills_by_day.setdefault(f.day, []).append(f)
     book: dict = {}
-    checked = buys = 0
+    checked = buys = true_checked = 0
     n_days = len(path) if days is None else days
     for md in path.days[:n_days]:
         for s, q in md.snapshot.quotes.items():
@@ -55,6 +60,15 @@ def verify_run(path, accounts, engine, policy_at=None, days=None) -> dict:
             b0 = measure_breaches(pf, policy, view, uni)
             for label, ex in measure_breaches(after, policy, view, uni).items():
                 assert ex <= b0.get(label, ZERO), (md.day, cid, label, f)
+            if fail_closed:
+                unpriced = [s for s in pf.positions
+                            if (q := md.snapshot.quotes.get(s)) is None or q.as_of_day != md.day]
+                assert not unpriced, ("fill while holdings lacked a fresh price", md.day, cid, unpriced, f)
+                true = MarketSnapshot(md.day, {s: _q(p, md.day) for s, p in md.true_prices.items()})
+                t0 = measure_breaches(pf, policy, true, uni)
+                for label, ex in measure_breaches(after, policy, true, uni).items():
+                    assert ex <= t0.get(label, ZERO), ("true-price breach created/worsened", md.day, cid, label, f)
+                true_checked += 1
             if f.side is Side.BUY:
                 buys += 1
                 w0 = measure_breaches(pf, policy, view, uni, stale_band=BAND)
@@ -65,7 +79,7 @@ def verify_run(path, accounts, engine, policy_at=None, days=None) -> dict:
     for cid, pf in ledgers.items():
         eng = engine.portfolio(cid)
         assert pf.cash == eng.cash and dict(pf.positions) == dict(eng.positions), cid
-    return {"fills_checked": checked, "buys_checked": buys}
+    return {"fills_checked": checked, "buys_checked": buys, "true_price_checked": true_checked}
 
 
 def true_price_worsenings(path, accounts, engine) -> list[dict]:

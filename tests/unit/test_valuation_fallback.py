@@ -1,4 +1,10 @@
-"""Decision 1 and 2 safeguards: last-known-price valuation, fresh execution prices, worst-case checks."""
+"""Decision 1 and 2 safeguards: last-known-price valuation, fresh execution prices, worst-case checks.
+
+Since the final safety review the gate's DEFAULT is ``stale_holdings_policy="fail_closed"`` (no trade
+while any holding lacks a fresh price). The tests below that exercise the older, still-supported
+``worst_case_band`` mode build their gate/engine with ``BAND`` explicitly; their assertions are
+unchanged. The fail-closed behaviour is tested in ``test_fail_closed_stale.py``.
+"""
 
 from decimal import Decimal
 
@@ -12,6 +18,7 @@ from wealthpilot.domain import AssetClass, ExecutionStatus, MarketSnapshot, Pric
 from wealthpilot.execution import ExecutionEngine
 
 D = Decimal
+BAND = GateConfig(stale_holdings_policy="worst_case_band")
 
 
 def feed(day, drop=(), override=None):
@@ -21,8 +28,8 @@ def feed(day, drop=(), override=None):
     return MarketSnapshot(day, q)
 
 
-def engine_with(policy=None, pf=None):
-    e = ExecutionEngine(UNIVERSE)
+def engine_with(policy=None, pf=None, config=BAND):
+    e = ExecutionEngine(UNIVERSE, config=config)
     e.register_client(policy or moderate_policy(), pf or cash_portfolio())
     return e
 
@@ -97,7 +104,7 @@ def _sector_setup():
 
 def test_buy_safe_at_point_prices_but_unsafe_in_worst_case_is_rejected():
     policy, pf = _sector_setup()
-    gate = PreTradeGate(UNIVERSE)
+    gate = PreTradeGate(UNIVERSE, BAND)
     o = order("TBILL", 80)  # +4,000 government -> 19% at point prices (cap 20%)
     fresh = gate.evaluate(o, policy, pf, feed(9))
     assert fresh.approved, fresh.reasons
@@ -110,7 +117,7 @@ def test_sell_allowed_with_stale_valuations():
     policy, pf = _sector_setup()
     stale = MarketSnapshot(9, feed(9, drop={"GOVB"}).quotes, {"GOVB": PriceQuote(D("100.00"), 0)})
     pf2 = cash_portfolio(cash="80000.00", GOVB=150, TBILL=100)
-    d = PreTradeGate(UNIVERSE).evaluate(order("TBILL", 50, Side.SELL), policy, pf2, stale)
+    d = PreTradeGate(UNIVERSE, BAND).evaluate(order("TBILL", 50, Side.SELL), policy, pf2, stale)
     assert d.approved, d.reasons
 
 

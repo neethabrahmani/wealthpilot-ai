@@ -10,6 +10,7 @@ import dataclasses
 from decimal import Decimal
 
 from wealthpilot.agents import PortfolioManagerAgent
+from wealthpilot.compliance import GateConfig
 from wealthpilot.config import Scenario
 from wealthpilot.domain import Objective, Order, RiskLevel, Side
 from wealthpilot.market import MarketSimulator
@@ -70,28 +71,40 @@ def _extreme_scenario():
 
 
 def test_extreme_market_and_heavily_broken_data():
+    """Default fail-closed gate: zero trade-caused breaches at TRUE prices even with 20% bad quotes.
+    The cost (frozen client-days, longer passive breaches) is measured and printed, not hidden."""
     s = _extreme_scenario()
     path, accounts = s.build()
     r = Orchestrator(path, accounts, s.strategy).run()
     c = r.counts
     assert not r.engine.halted and r.engine.audit.verify()
-    out = verify_run(path, accounts, r.engine)
-    assert out["fills_checked"] == c["filled"] > 0
-    assert c["deferred_no_fresh_quote"] > 0                # orders really were held back for missing data
-    assert c.get("client_days_with_stale_valuation", 0) > 0  # and stale valuations really occurred
-    # Residual risk of Decision 1(b), measured rather than hidden: with quotes missing for days and
-    # one-day jumps of up to ~30%, a breach can exist at true prices while invisible to the system
-    # (beyond the gate's worst-case band). A risk-reducing trade's FEE can then nudge it up. Such
-    # cases must be (1) only on breaches that were hidden by missing/stale data, (2) fee-sized, (3) rare.
-    worse = true_price_worsenings(path, accounts, r.engine)
-    assert len(worse) == c.get("client_days_trades_worsened_true_price_breach", 0)
-    assert all(w["hidden"] for w in worse), worse
-    assert all(w["increase"] < Decimal("0.0001") for w in worse), worse
-    assert len(worse) <= 0.001 * 50 * DAYS
-    print(f"\nextreme: hidden-breach fee nudges={len(worse)} (max increase "
-          f"{max((w['increase'] for w in worse), default=0):.2e})")
-    print(f"\nextreme: fills={c['filled']} rejected={c['rejected']} deferred={c['deferred_no_fresh_quote']} "
-          f"stale_val_days={c.get('client_days_with_stale_valuation', 0)} top={c['top_rejection_reasons']}")
+    out = verify_run(path, accounts, r.engine)  # incl. true-price check of every fill
+    assert out["fills_checked"] == out["true_price_checked"] == c["filled"] > 0
+    assert c["trade_created_breach_client_days"] == c["trade_worsened_breach_client_days"] == 0
+    assert c["trade_breach_client_days_system_view"] == 0
+    assert true_price_worsenings(path, accounts, r.engine) == []
+    assert c["client_days_frozen_unverifiable"] > 0  # the fail-closed rule really engaged
+    print(f"\nextreme fail_closed: fills={c['filled']} rejected={c['rejected']} "
+          f"frozen={c['client_days_frozen_unverifiable']}/{c['client_days']} passive={c['passive_breach_client_days']} "
+          f"longest={c['longest_passive_breach_days']} top={c['top_rejection_reasons']}")
+
+
+def test_regression_original_two_residual_cases_under_worst_case_band():
+    """The two cases from the Phase 3 report, reproduced end to end with the OLD gate mode
+    (worst_case_band): C020 day 29 (corrective sell, hidden SMCAP breach) and C046 day 31
+    (exit sells, hidden EMEQ breach). The same run under the default fail_closed gate has none."""
+    s = _extreme_scenario()
+    path, accounts = s.build()
+    band = Orchestrator(path, accounts, s.strategy,
+                        gate_config=GateConfig(stale_holdings_policy="worst_case_band")).run()
+    log = {(e["client"], e["day"], tuple(e["worsened"]), tuple(e["created"])) for e in band.trade_breach_log}
+    assert ("C020", 29, ("position SMCAP",), ()) in log
+    assert ("C046", 31, ("position EMEQ",), ()) in log
+    worse = true_price_worsenings(path, accounts, band.engine)
+    assert all(w["hidden"] for w in worse)  # every one was invisible to the system (no fresh quote)
+    fc = Orchestrator(path, accounts, s.strategy).run()
+    assert fc.trade_breach_log == []
+    assert not {(e["client"], e["day"]) for e in fc.trade_breach_log} & {("C020", 29), ("C046", 31)}
 
 
 class RogueManager(PortfolioManagerAgent):

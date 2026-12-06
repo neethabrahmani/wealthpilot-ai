@@ -142,7 +142,8 @@ class StaleValuationGuard(Rule):
         band (price x [1-h, 1+h], h = per_sqrt_day x sqrt(age), capped). The non-worsening rule is
         applied to the worst-case excess, so a buy passes only if it is safe whatever the true
         prices turn out to be within the band.
-    Sells reduce exposure and are not blocked by this rule (all other rules still apply).
+    Sells are not blocked by THIS rule. That is only safe together with the fail-closed rule below:
+    a sell is NOT automatically safe, because its fee raises every other weight (AI audit log 18).
     """
 
     code = "LIM_STALE_ROBUST"
@@ -181,7 +182,38 @@ class StaleValuationGuard(Rule):
         return self.fail("; ".join(problems) + f" (stale ages {ages})") if problems else self.ok(f"robust under stale ages {ages}")
 
 
+class UnverifiableValuationGuard(Rule):
+    """Fail closed when compliance cannot be verified at true prices.
+
+    If any holding of the client (before or after the trade) has no fresh quote today, its true
+    price is unknown and unbounded, so its true weight may already exceed its cap. Every trade,
+    including a sell, pays a fee that lowers NAV and so raises that weight: it could worsen a breach
+    nobody can see. Under ``stale_holdings_policy = "fail_closed"`` no trade is allowed until every
+    holding is freshly priced. When every holding is freshly priced, the valuation equals the market
+    price, so the other limit rules are then exact.
+
+    This is the minimal rule that gives that guarantee without assuming a bound on price jumps:
+    with an unbounded price, any holding's weight can approach 100%, above any cap below 100%.
+    """
+
+    code = "LIM_STALE_UNVERIFIABLE"
+    description = "No trade while any holding lacks a fresh price (fail-closed)."
+
+    def evaluate(self, ctx: RuleContext) -> RuleResult:
+        if ctx.config.stale_holdings_policy != "fail_closed":
+            return self.ok("policy worst_case_band: handled by LIM_STALE_ROBUST")
+        if ctx.before is None or ctx.after is None:
+            return self.fail("exposures not computed")
+        stale = {**ctx.before.stale, **ctx.after.stale}
+        if not stale:
+            return self.ok("every holding freshly priced")
+        ages = {s: p.age for s, p in sorted(stale.items())}
+        return self.fail(f"holdings without a fresh price (age in days) {ages}: compliance at true prices "
+                         f"cannot be verified, so no trade (buy or sell) is allowed")
+
+
 LIMIT_RULES: tuple[Rule, ...] = (
     NoShortPosition(), NoNegativeCash(), OrderSizeCap(),
     PositionConcentration(), SectorConcentration(), AssetClassAllocation(), MinimumCash(), StaleValuationGuard(),
+    UnverifiableValuationGuard(),
 )

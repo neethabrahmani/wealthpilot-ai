@@ -113,3 +113,52 @@ The candidate reviews and approves each phase. Rules for this project: no fabric
 ### 17. Small mistakes in AI-written tests
 - A test meant to show "only the breached holding may be sold" used a portfolio in which the *other* holding was also in breach (58% against a 10% position cap). The test failed for the right reason, and the scenario was rebuilt.
 - A test used `report.order`, a field that `ExecutionReport` does not have (the API was guessed rather than read). It was fixed to use `report.fill` and `report.order_id`.
+
+---
+
+## Final safety review (before Phase 4)
+
+### 18. "A sell is always safe" was a false assumption in the gate (design flaw, the cause of entry 16)
+- **What the AI wrote (Phase 3, Decision 1):** `LIM_STALE_ROBUST` checked *buys* against the worst case of stale prices, but let every *sell* through with the comment "Sells reduce exposure and are not blocked".
+- **Why it was wrong:** every trade, including a sell, pays a fee. The fee lowers NAV, which raises the weight of *every other* holding. If a holding has no fresh quote, its true price is unknown, and its true weight may already be above its cap. A sell of anything else then makes that hidden breach worse. Both residual cases had exactly this shape:
+  - **C020, day 29:** SMCAP had no quote; its true price was +29% (40.02 → 51.75). A *corrective* trim of EMEQ worsened the hidden SMCAP position breach.
+  - **C046, day 31:** EMEQ had no quote and was over its cap at true prices. Two *exit* sells (GOLD, LGBANK) worsened it.
+  - In both cases the change was 2.6 × 10⁻⁶ or less, purely from fees.
+- **Can it be removed without weakening the gate?** Only by *strengthening* it. With no bound on how far an unquoted price can jump, that holding's true weight can be anywhere up to 100%, so no fee-paying trade can be proven non-worsening. The minimal rule that restores the guarantee is: **no trade at all while any holding lacks a fresh price**. When every holding has a fresh quote, the valuation equals the market price (the simulator's fresh quotes are true prices), so the existing rules become exact.
+- **Fix:**
+  - New gate rule `LIM_STALE_UNVERIFIABLE`, under the new `GateConfig.stale_holdings_policy = "fail_closed"`, which is now the default.
+  - New independent post-trade invariant **I10**: a fill while any holding lacked a fresh price halts the engine.
+  - Portfolio managers propose nothing on such days (`Plan.frozen`).
+  - The old behaviour is kept as the explicit opt-in `"worst_case_band"`, for comparison only.
+- **Attempts measured before settling (entry 16):**
+  - (a) Deferring drift sells on stale days: still 2 cases.
+  - (b) Also deferring trims and exits: 5 cases and *more* breaches.
+  - (c) The fail-closed gate rule: **0 cases in every scenario**.
+- **Measured cost (fail_closed vs worst_case_band):**
+
+  | Scenario | Trade-caused breach days | Passive breach client-days | Longest passive episode | Frozen client-days |
+  |---|---|---|---|---|
+  | Default | 0 vs 0 | 33 vs 18 | 5 vs 2 days | 3,472 vs 0 (13.8%) |
+  | Extreme, 504 days | **0 vs 5** (1 created + 4 worsened) | 6,131 vs 88 | 479 vs 14 days | 21,642 of 25,200 |
+
+  Median return, volatility and drawdown are within 0.15 points on normal data.
+- **Unresolved, documented limitation:** with heavily degraded data, fail-closed keeps the zero-trade-breach guarantee but cannot cure *passive* breaches while frozen. 41 of 50 clients had passive breaches; one lasted 479 days. Neither mode guarantees both properties under such data. Fail-closed is the default because a trade must never cause a breach.
+- **Regression tests:**
+  - `tests/unit/test_fail_closed_stale.py` reproduces both cases in miniature: approved and worsening under the band mode, refused under fail-closed; also I10 and the frozen plan.
+  - `test_regression_original_two_residual_cases_under_worst_case_band` reproduces the exact original C020/29 and C046/31 events end to end.
+
+### 19. Corrective sells rounded down to zero units (logic bug, found by the new breach-episode metric)
+- **What happened:** the new "longest passive breach" metric showed a **35-day** episode on seed (2024, 99) with *normal* data. Client C038 was 0.01–0.05 percentage points over a 2% commodity limit. The trim needed less than one unit, `floor()` gave 0, and no order was ever proposed.
+- **Fix:** corrective sells round *up*, still capped by the order-size limit and by the quantity held. Longest episode on that seed went from 35 to 1 day; default-scenario passive breach-days from 60 to 33. Regression: `test_small_corrective_sell_rounds_up_instead_of_to_zero`.
+
+### 20. A property test that looked strong but had no power (repeat of lessons 3 and 9)
+- The new true-price property test passed for the fail-closed gate. Its *negative control* (the same checker against the old band mode, which is known to be unsafe) at first also found **0** true-price violations. The 26 "violations" it reported were from a different, fail-closed-only assertion.
+- **Cause:** the generator produced mostly-cash portfolios with tiny positions, so even a 10× hidden jump almost never crossed a cap.
+- **Fix:** a generator with real holdings (2–14% each, several near typical caps) and ordinary daily moves. Measured afterwards:
+  - fail-closed: 0 violations in 300 examples, with 399 fills (184 of them on days with unquoted symbols) and 191 fail-closed refusals;
+  - band mode: **8** violations.
+- Both the non-vacuity thresholds and the negative control are now asserted in the test.
+
+### 21. Small mistakes in AI-written tests during the review
+- The first miniature reproductions held 30% in GOVB against a 10% position cap, so the gate (correctly) rejected the trades for an unrelated reason. The portfolios were rebuilt within all caps.
+- Four Phase 3 unit tests in `test_valuation_fallback.py` asserted the *old* default (sells allowed with stale valuations). Their assertions were kept unchanged, and the gate mode they test (`worst_case_band`) is now named explicitly. Fail-closed has its own tests.

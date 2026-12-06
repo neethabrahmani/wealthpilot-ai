@@ -31,6 +31,10 @@ class ClientSeries:
     fees: float = 0.0
     fills: int = 0
     rejections: int = 0
+    passive_breach_days: int = 0  # started the day over a cap at true prices (market-driven)
+    trade_breach_days: int = 0  # the day's fills created/worsened a breach at true prices
+    passive_streak: int = 0
+    longest_passive_breach: int = 0  # longest run of consecutive passive-breach days
 
 
 def _annualise(nav: list[float], rf: float) -> dict:
@@ -67,6 +71,9 @@ def client_metrics(series: ClientSeries, rf: float, vol_budget: float) -> dict:
         vol_to_budget=m["ann_vol"] / vol_budget if vol_budget > 0 else 0.0,
         fills=series.fills,
         rejections=series.rejections,
+        passive_breach_days=series.passive_breach_days,
+        trade_breach_days=series.trade_breach_days,
+        longest_passive_breach=series.longest_passive_breach,
         final_nav=series.nav[-1] if series.nav else 0.0,
     )
     return m

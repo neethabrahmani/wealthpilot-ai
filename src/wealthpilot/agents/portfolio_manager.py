@@ -7,6 +7,9 @@ Strategies (from the strategy config):
 * ``buy_and_hold`` (baseline): targets once, keeps buying until invested, then never sells.
   It uses the same gate, so it is also compliant, but it does not manage drift or risk.
 
+Fail-closed days: under the gate's default ``stale_holdings_policy="fail_closed"``, a client with any
+holding lacking a fresh price gets an empty, ``frozen`` plan (the gate would refuse every order).
+
 Agents propose; only the ExecutionEngine (behind the gate) can change a portfolio.
 """
 
@@ -23,8 +26,10 @@ from wealthpilot.strategy.config import StrategyConfig
 
 
 class PortfolioManagerAgent:
-    def __init__(self, client_id: str, cfg: StrategyConfig, max_stale_valuation_days: int = 10):
+    def __init__(self, client_id: str, cfg: StrategyConfig, max_stale_valuation_days: int = 10,
+                 stale_holdings_policy: str = "fail_closed"):
         self.client_id = client_id
+        self.stale_holdings_policy = stale_holdings_policy
         self.cfg = cfg
         self.max_stale_valuation_days = max_stale_valuation_days
         self.targets: dict[str, float] | None = None
@@ -50,6 +55,9 @@ class PortfolioManagerAgent:
                                           1.0 if self.cfg.strategy == "buy_and_hold" else scale)
             self._target_day, self._target_scale, self._target_policy = day, scale, policy
             self.retargets += 1
+        if self.stale_holdings_policy == "fail_closed" and exp.stale:
+            # The gate would reject every order today (LIM_STALE_UNVERIFIABLE): don't propose any.
+            return Plan((), tuple(sorted(exp.stale)), {}, frozen=True)
         if self.cfg.strategy == "buy_and_hold":
             return plan_orders(self.client_id, day, portfolio, exp, self.targets, policy, view, universe, self.cfg,
                                allow_sells=False)

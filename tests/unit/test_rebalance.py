@@ -106,3 +106,18 @@ def test_near_limit_flags_use_trigger():
     exp = exposures(Holdings(pf.cash, pf.positions), snapshot(), UNIVERSE)
     assert "position BLUE" in near_limit_flags(exp, policy, UNIVERSE, 0.95)
     assert "position BLUE" not in near_limit_flags(exp, policy, UNIVERSE, 0.99)
+
+
+def test_small_corrective_sell_rounds_up_instead_of_to_zero():
+    """Regression (AI audit log 19): a breach smaller than one unit's value produced qty 0 and
+    stayed uncured for 35 days (seed 2024/99, C038, commodity limit 2%)."""
+    policy = moderate_policy(asset_class_limits={**moderate_policy().asset_class_limits,
+                                                 __import__("wealthpilot.domain", fromlist=["AssetClass"]).AssetClass.COMMODITY: D("0.02")})
+    # GOLD 11 x 190 = 2,090 of 100,000 = 2.09% vs cap 2%: trim to 1.8% needs 290 = 1.5 units
+    pf = cash_portfolio(cash=str(D("100000") - 11 * PRICES["GOLD"]), GOLD=11)
+    from wealthpilot.compliance import measure_breaches
+    flags = {k: float(v) for k, v in measure_breaches(pf, policy, snapshot(), UNIVERSE).items()}
+    assert "asset class commodity" in flags
+    plan, _ = _plan(pf, {"GOLD": 0.018}, policy, flags=flags, allow_buys=False)
+    sells = [o for o in plan.orders if o.symbol == "GOLD"]
+    assert sells and sells[0].quantity == 2  # ceil(1.53), not floor

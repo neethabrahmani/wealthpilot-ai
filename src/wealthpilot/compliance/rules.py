@@ -27,6 +27,9 @@ from .results import RuleResult
 MAX_ORDER_QUANTITY = 10**9  # sanity bound against overflowed / garbage quantities
 
 
+STALE_HOLDINGS_POLICIES = ("fail_closed", "worst_case_band")
+
+
 @dataclass(frozen=True, slots=True)
 class GateConfig:
     fee_bps: Decimal = Decimal("5")
@@ -36,6 +39,18 @@ class GateConfig:
     max_stale_valuation_days: int = 10  # older than this -> no risk-increasing trades at all
     stale_haircut_per_sqrt_day: Decimal = Decimal("0.05")  # price uncertainty band = 5% x sqrt(age)
     max_stale_haircut: Decimal = Decimal("0.50")
+    # What may trade while some holding has no fresh quote (its true price is unknown):
+    # * "fail_closed" (default): NOTHING trades for that client, buy or sell. Every trade pays a fee,
+    #   which lowers NAV and so raises the weight of every other holding; a holding whose true
+    #   price is unknown may already be over its cap, so no trade can be proven non-worsening.
+    # * "worst_case_band": the Phase 3 behaviour. Buys must be safe within an assumed price band
+    #   (5% x sqrt(age)); sells are allowed. Faster to cure breaches, but a price jump beyond the
+    #   band can hide a breach that a trade's fee then worsens (see AI audit log, entries 16 and 18).
+    stale_holdings_policy: str = "fail_closed"
+
+    def __post_init__(self) -> None:
+        if self.stale_holdings_policy not in STALE_HOLDINGS_POLICIES:
+            raise ValueError(f"stale_holdings_policy must be one of {STALE_HOLDINGS_POLICIES}")
 
 
 @dataclass(frozen=True, slots=True)

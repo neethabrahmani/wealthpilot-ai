@@ -21,7 +21,7 @@ Rules of thumb:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from typing import Mapping
 
 from wealthpilot.compliance.invariants import suitability_violations
@@ -36,6 +36,7 @@ class Plan:
     orders: tuple[Order, ...]
     deferred: tuple[str, ...]  # symbols we wanted to trade but had no fresh quote for
     reasons: Mapping[str, str]  # order_id -> why it was proposed
+    frozen: bool = False  # True: no trade proposed because compliance cannot be verified today
 
 
 def corrective_caps(flags: Mapping[str, float], current: Mapping[str, float], universe: Mapping[str, Instrument],
@@ -151,7 +152,12 @@ def plan_orders(client_id: str, day: int, portfolio: Portfolio, exp: Exposures, 
                 continue
             held = portfolio.quantity(s)
             value = min(Decimal(str(cur - tgt)) * nav, max_order)
-            qty = int((value / price).to_integral_value(rounding=ROUND_FLOOR))
+            # Corrective sells round UP: rounding down could give 0 units and leave a small breach
+            # uncured for weeks (AI audit log 19). Never above the order-size cap, never above held.
+            rounding = ROUND_CEILING if corrective and value < max_order else ROUND_FLOOR
+            qty = int((value / price).to_integral_value(rounding=rounding))
+            if qty * price > max_order:
+                qty = int((max_order / price).to_integral_value(rounding=ROUND_FLOOR))
             if tgt == 0 and held * price <= max_order:
                 qty = held  # full exit in one order when the size cap allows
             qty = min(qty, held)
