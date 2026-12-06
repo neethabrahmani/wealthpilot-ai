@@ -3,9 +3,41 @@
 **Autonomous multi-client portfolio management with fail-closed compliance.**
 Yubi Engineering Campus Challenge, **Problem 5: Autonomous Portfolio Management System**.
 
+**Live dashboard:** https://wealthpilot-ai-neetha.streamlit.app
+
 ```bash
 make run          # the one command: 50 clients x 504 trading days, about 24 s, needs only Python 3.12/3.13
 ```
+
+---
+
+## Live Interactive Dashboard
+**https://wealthpilot-ai-neetha.streamlit.app**
+
+The dashboard is an **optional presentation layer** over the **same WealthPilot engine**. Every order
+still goes through the existing agents, the pre-trade compliance gate, the execution engine, the
+post-trade invariant checker and the hash-chained audit trail. The dashboard adds no investment or
+compliance logic of its own, and it **does not replace the CLI**: `make run` and Docker (below) remain
+the reproducible, one-command way to run the full challenge scenario.
+
+- **Synthetic sample data:** *Load Sample Data* generates the default scenario with the existing
+  generators: 50 clients × 504 trading days, with the seeds shown so the run can be reproduced.
+- **CSV / JSON uploads:** upload client profiles, existing portfolios (holdings and cash) and market
+  data. The files are validated, and you see a preview with every error and warning; nothing runs until
+  you confirm.
+- **Client profiles with the synthetic market:** upload only clients and holdings, and use the
+  simulated market for prices.
+- **Portfolio Analytics:** portfolio value and drawdown over time, client comparison, allocation by
+  asset class, sector or symbol, cash allocation, and return and risk metrics per client.
+- **Compliance Monitoring:** approved and rejected orders with the failed rule codes, and breaches
+  *created* or *worsened* by trades. **Passive (market-driven) breaches** are shown separately: prices
+  can push a portfolio over a limit without any trade, so they are not always zero.
+- **Audit Trail verification:** the chain is re-verified after every run, with filters, event details
+  and a JSONL download.
+
+Results depend on the data and seeds, and investment returns are not guaranteed: in the default
+synthetic scenario the median client's annual return is slightly negative (see §10).
+Setup, input schemas, templates and known limitations: **[docs/dashboard.md](docs/dashboard.md)**.
 
 ---
 
