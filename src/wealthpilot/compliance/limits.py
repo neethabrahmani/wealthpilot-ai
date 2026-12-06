@@ -21,7 +21,9 @@ from typing import Mapping
 
 from wealthpilot.domain.money import ZERO
 
-from .projection import Exposures
+from wealthpilot.domain import Side
+
+from .projection import Exposures, worst_case_weights
 from .results import RuleResult
 from .rules import Rule, RuleContext
 
@@ -131,7 +133,55 @@ class OrderSizeCap(Rule):
         return self.fail(f"order is {weight:.4%} of NAV > cap {cap:.2%}") if weight > cap else self.ok()
 
 
+class StaleValuationGuard(Rule):
+    """Decision 1 safeguards: stale valuations must never hide a breach or enable risk-taking blindly.
+
+    Applies to BUY orders when any holding is valued from a stale or fallback price:
+      * if any stale price is older than ``max_stale_valuation_days``, reject (valuation unreliable);
+      * otherwise re-check every band limit in the WORST case of each stale price's uncertainty
+        band (price x [1-h, 1+h], h = per_sqrt_day x sqrt(age), capped). The non-worsening rule is
+        applied to the worst-case excess, so a buy passes only if it is safe whatever the true
+        prices turn out to be within the band.
+    Sells reduce exposure and are not blocked by this rule (all other rules still apply).
+    """
+
+    code = "LIM_STALE_ROBUST"
+    description = "Risk-increasing trades must be compliant under worst-case stale valuations."
+
+    def evaluate(self, ctx: RuleContext) -> RuleResult:
+        if ctx.before is None or ctx.after is None:
+            return self.fail("exposures not computed")
+        stale = {**ctx.before.stale, **ctx.after.stale}
+        if ctx.order.side is Side.SELL or not stale:
+            return self.ok("no stale valuation" if not stale else "sell: risk-reducing")
+        cfg = ctx.config
+        too_old = {s: p.age for s, p in stale.items() if p.age > cfg.max_stale_valuation_days}
+        if too_old:
+            return self.fail(f"valuation too stale for a risk-increasing trade: {too_old}")
+        args = (ctx.universe, cfg.stale_haircut_per_sqrt_day, cfg.max_stale_haircut)
+        w_before, cash_before = worst_case_weights(ctx.before, *args)
+        w_after, cash_after = worst_case_weights(ctx.after, *args)
+        policy = ctx.policy
+        problems = []
+        for label, w in w_after.items():
+            if label.startswith("position "):
+                cap = policy.max_position_weight
+            elif label.startswith("sector "):
+                cap = policy.max_sector_weight
+            else:
+                cap = next((v for k, v in policy.asset_class_limits.items() if k.value == label[len("asset class "):]), ZERO)
+            excess_after = _excess(w, cap)
+            if excess_after > ZERO and excess_after > _excess(w_before.get(label, ZERO), cap):
+                problems.append(f"worst-case {label} {w:.4%} > cap {cap:.2%}")
+        floor = policy.min_cash_weight
+        short_after, short_before = max(ZERO, floor - cash_after), max(ZERO, floor - cash_before)
+        if short_after > ZERO and short_after > short_before:
+            problems.append(f"worst-case cash {cash_after:.4%} < floor {floor:.2%}")
+        ages = {s: p.age for s, p in stale.items()}
+        return self.fail("; ".join(problems) + f" (stale ages {ages})") if problems else self.ok(f"robust under stale ages {ages}")
+
+
 LIMIT_RULES: tuple[Rule, ...] = (
     NoShortPosition(), NoNegativeCash(), OrderSizeCap(),
-    PositionConcentration(), SectorConcentration(), AssetClassAllocation(), MinimumCash(),
+    PositionConcentration(), SectorConcentration(), AssetClassAllocation(), MinimumCash(), StaleValuationGuard(),
 )

@@ -67,9 +67,15 @@ def run_full_horizon(market_seed: int, client_seed: int, flow_seed: int):
             if report.status is ExecutionStatus.FILLED:
                 stats["filled"] += 1
                 assert suitability_violations(o, policy, uni) == []
-                b0 = measure_breaches(pf, policy, md.snapshot, uni)
-                for label, excess in measure_breaches(after, policy, md.snapshot, uni).items():
+                view = engine.valuation_snapshot(md.snapshot)  # feed + engine's last-known-price book
+                b0 = measure_breaches(pf, policy, view, uni)
+                for label, excess in measure_breaches(after, policy, view, uni).items():
                     assert excess <= b0.get(label, ZERO), (md.day, cid, label)
+                if o.side is Side.BUY:  # Decision 1: buys must be safe in the worst case of stale prices
+                    band = (Decimal("0.05"), Decimal("0.50"), 0)
+                    w0 = measure_breaches(pf, policy, view, uni, stale_band=band)
+                    for label, excess in measure_breaches(after, policy, view, uni, stale_band=band).items():
+                        assert excess <= w0.get(label, ZERO), (md.day, cid, "worst-case", label)
                 q = md.snapshot.quotes[sym]
                 assert q.as_of_day == md.day and q.price == md.true_prices[sym]  # filled only at a fresh, true price
             else:

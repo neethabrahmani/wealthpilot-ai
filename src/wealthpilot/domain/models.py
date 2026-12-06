@@ -181,9 +181,14 @@ class MarketSnapshot:
 
     day: int
     quotes: Mapping[str, PriceQuote]
+    # Last known valid quotes, used ONLY to value existing holdings whose quote is missing or stale.
+    # Never an execution price. The ExecutionEngine fills this from its own price book and ignores
+    # any fallback a caller supplies.
+    fallback_quotes: Mapping[str, PriceQuote] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "quotes", MappingProxyType(dict(self.quotes)))
+        object.__setattr__(self, "fallback_quotes", MappingProxyType(dict(self.fallback_quotes)))
 
     @classmethod
     def from_prices(cls, day: int, prices: Mapping[str, object]) -> "MarketSnapshot":

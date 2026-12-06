@@ -47,6 +47,7 @@ def state_fingerprint(portfolio: Portfolio, policy: ClientPolicy, snapshot: Mark
         "policy": repr(policy),
         "day": snapshot.day,
         "quotes": {s: [str(q.price), q.as_of_day] for s, q in sorted(snapshot.quotes.items())},
+        "fallback": {s: [str(q.price), q.as_of_day] for s, q in sorted(snapshot.fallback_quotes.items())},
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
@@ -129,8 +130,9 @@ class PreTradeGate:
         price = snapshot.quotes[order.symbol].price
         projection = project(order, portfolio, price, self.config.fee_bps)
         try:
-            before = exposures(projection.before, snapshot, self.universe)
-            after = exposures(projection.after, snapshot, self.universe)
+            fresh_age = self.config.max_price_staleness_days
+            before = exposures(projection.before, snapshot, self.universe, fresh_age)
+            after = exposures(projection.after, snapshot, self.universe, fresh_age)
         except ValuationError as exc:
             results.append(RuleResult("VALUATION", False, str(exc)))
             return Decision(order, Verdict.REJECTED, tuple(results), projection)
@@ -140,10 +142,11 @@ class PreTradeGate:
         results += self._run(self.suitability_rules, ctx)
         results += self._run(self.limit_rules, ctx)
 
+        stale = {s: {"as_of_day": p.as_of_day, "age": p.age} for s, p in sorted(before.stale.items())}
         if not results or not all(r.passed is True for r in results):
-            return Decision(order, Verdict.REJECTED, tuple(results), projection)
+            return Decision(order, Verdict.REJECTED, tuple(results), projection, stale_valuations=stale)
 
         order_fp = order_fingerprint(order)
         state_fp = state_fingerprint(portfolio, policy, snapshot)
         token = ApprovalToken(order_fp, state_fp, self._sign(order_fp, state_fp))
-        return Decision(order, Verdict.APPROVED, tuple(results), projection, token)
+        return Decision(order, Verdict.APPROVED, tuple(results), projection, token, stale_valuations=stale)

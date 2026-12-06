@@ -27,7 +27,8 @@ from decimal import Decimal
 
 from wealthpilot.audit import AuditTrail
 from wealthpilot.compliance import GateConfig, InvariantViolation, PostTradeInvariantChecker, PreTradeGate
-from wealthpilot.domain import ClientPolicy, ExecutionStatus, MarketSnapshot, Order, Portfolio, Side, Universe
+from wealthpilot.domain import ClientPolicy, ExecutionStatus, MarketSnapshot, Order, Portfolio, PriceQuote, Side, Universe
+from wealthpilot.compliance.projection import _valid as _valid_quote
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +69,15 @@ class ExecutionEngine:
         self.universe = universe
         self.gate = gate or PreTradeGate(universe, config)
         self.audit = audit if audit is not None else AuditTrail()
-        self.checker = PostTradeInvariantChecker(universe, self.gate.config.fee_bps)
+        cfg = self.gate.config
+        self.checker = PostTradeInvariantChecker(
+            universe, cfg.fee_bps, max_execution_age=cfg.max_price_staleness_days,
+            stale_band=(cfg.stale_haircut_per_sqrt_day, cfg.max_stale_haircut),
+            max_stale_valuation_days=cfg.max_stale_valuation_days)
+        # Engine-owned book of the last valid quote per symbol (Decision 1). Only this book is
+        # used as valuation fallback; fallbacks supplied by callers are ignored.
+        self._price_book: dict[str, PriceQuote] = {}
+        self._observed: tuple[MarketSnapshot, MarketSnapshot] | None = None
         self._accounts: dict[str, _Account] = {}
         self._seen_order_ids: set[str] = set()
         self._halted: str | None = None
@@ -102,6 +111,30 @@ class ExecutionEngine:
         self.checker.universe = universe
         if changed or removed:
             self.audit.append("UNIVERSE_UPDATED", {"liquidity_days": changed, "removed": removed}, day)
+
+    # ------------------------------------------------------------ price book
+
+    def observe(self, snapshot: MarketSnapshot) -> MarketSnapshot:
+        """Record valid quotes in the price book; return the snapshot enriched with fallbacks.
+
+        A quote enters the book only if it is valid (positive, finite, not future-dated) and newer
+        than what the book holds. Returned snapshot: today's feed unchanged + fallback = book.
+        """
+        cached = self._observed
+        if cached is not None and cached[0] is snapshot:
+            return cached[1]  # same feed object already merged (many orders per day)
+        for symbol, q in snapshot.quotes.items():
+            if _valid_quote(q, snapshot.day):
+                held = self._price_book.get(symbol)
+                if held is None or q.as_of_day > held.as_of_day:
+                    self._price_book[symbol] = q
+        enriched = MarketSnapshot(snapshot.day, snapshot.quotes, dict(self._price_book))
+        self._observed = (snapshot, enriched)
+        return enriched
+
+    def valuation_snapshot(self, snapshot: MarketSnapshot) -> MarketSnapshot:
+        """Read-only view for agents: today's feed plus the engine's fallback book."""
+        return self.observe(snapshot)
 
     # ----------------------------------------------------------------- queries
 
@@ -157,9 +190,11 @@ class ExecutionEngine:
             return self._reject(order, "UNKNOWN_CLIENT", day)
 
         before, policy = account.portfolio, account.policy
+        snapshot = self.observe(snapshot)  # caller-supplied fallbacks are replaced by the engine's book
         decision = self.gate.evaluate(order, policy, before, snapshot)
         self.audit.append("DECISION", {
             "order": order, "verdict": decision.verdict,
+            "stale_valuations": decision.stale_valuations or {},
             "results": [{"rule": r.rule, "passed": r.passed, "detail": r.detail} for r in decision.results],
         }, day)
         if not decision.approved:

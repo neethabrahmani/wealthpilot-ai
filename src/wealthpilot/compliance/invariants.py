@@ -19,6 +19,9 @@ I4  cash reconciliation: the cash change equals the notional +/- fee, to the cen
 I5  suitability: a buy is suitable for the client (checked independently)
 I6  no limit breach was created, and no existing breach got worse
 I7  order size is within the fat-finger cap
+I8  if any holding is valued at a stale price, a buy is compliant in the WORST case of the
+    stale prices' uncertainty bands (Decision 1: stale data must never hide a breach)
+I9  the execution price is a fresh, same-day quote (Decision 2: stale prices are never execution prices)
 """
 
 from __future__ import annotations
@@ -35,44 +38,64 @@ class InvariantViolation(Exception):
         self.violations = violations
 
 
-def _price(snapshot: MarketSnapshot, symbol: str) -> Decimal:
-    quote = snapshot.quotes.get(symbol)
-    if quote is None or not quote.price.is_finite() or quote.price <= ZERO:
+def _price_and_age(snapshot: MarketSnapshot, symbol: str) -> tuple[Decimal, int]:
+    """Newest valid price among today's quote and the fallback book (independent implementation)."""
+    best = None
+    for q in (snapshot.quotes.get(symbol), snapshot.fallback_quotes.get(symbol)):
+        if (q is not None and isinstance(q.price, Decimal) and q.price.is_finite() and q.price > ZERO
+                and isinstance(q.as_of_day, int) and 0 <= q.as_of_day <= snapshot.day):
+            if best is None or q.as_of_day > best.as_of_day:
+                best = q
+    if best is None:
         raise InvariantViolation([f"cannot value {symbol}"])
-    return quote.price
+    return best.price, snapshot.day - best.as_of_day
+
+
+def _price(snapshot: MarketSnapshot, symbol: str) -> Decimal:
+    return _price_and_age(snapshot, symbol)[0]
 
 
 def measure_breaches(portfolio: Portfolio, policy: ClientPolicy, snapshot: MarketSnapshot,
-                     universe: Universe) -> dict[str, Decimal]:
+                     universe: Universe, *, stale_band: tuple[Decimal, Decimal, int] | None = None
+                     ) -> dict[str, Decimal]:
     """Return {limit_label: excess_over_limit} for every limit currently breached.
 
     Independent implementation (does not use the gate's ``exposures``).
+
+    With ``stale_band=(per_sqrt_day, cap, fresh_age)`` the *worst case* is measured: each holding
+    priced from a quote older than ``fresh_age`` may be worth price x [1-h, 1+h], and each limit is
+    evaluated at its least favourable combination. This reports *possible* breaches that stale
+    data could otherwise hide.
     """
-    values = {s: _price(snapshot, s) * q for s, q in portfolio.positions.items()}
-    nav = portfolio.cash + sum(values.values(), ZERO)
-    if nav <= ZERO:
+    lo: dict[str, Decimal] = {}
+    hi: dict[str, Decimal] = {}
+    for s, q in portfolio.positions.items():
+        price, age = _price_and_age(snapshot, s)
+        h = ZERO
+        if stale_band is not None and age > stale_band[2]:
+            h = min(stale_band[1], stale_band[0] * Decimal(age).sqrt())
+        lo[s], hi[s] = price * q * (1 - h), price * q * (1 + h)
+    total_lo = sum(lo.values(), ZERO)
+    if portfolio.cash + total_lo <= ZERO:
         return {"nav": Decimal(1)}
     breaches: dict[str, Decimal] = {}
 
-    def record(label: str, value: Decimal, cap: Decimal) -> None:
-        if value > cap:
-            breaches[label] = value - cap
-
-    by_sector: dict[str, Decimal] = {}
-    by_class: dict[str, Decimal] = {}
-    for symbol, value in values.items():
-        inst = universe.get(symbol)
+    groups: dict[tuple[str, Decimal], list[str]] = {}
+    for s in portfolio.positions:
+        inst = universe.get(s)
         if inst is None:
-            breaches[f"unknown holding {symbol}"] = Decimal(1)
+            breaches[f"unknown holding {s}"] = Decimal(1)
             continue
-        record(f"position {symbol}", value / nav, policy.max_position_weight)
-        by_sector[inst.sector] = by_sector.get(inst.sector, ZERO) + value
-        by_class[inst.asset_class] = by_class.get(inst.asset_class, ZERO) + value
-    for sector, value in by_sector.items():
-        record(f"sector {sector}", value / nav, policy.max_sector_weight)
-    for asset_class, value in by_class.items():
-        record(f"asset class {asset_class.value}", value / nav, policy.asset_class_limits.get(asset_class, ZERO))
-    cash_weight = portfolio.cash / nav
+        groups.setdefault((f"position {s}", policy.max_position_weight), []).append(s)
+        groups.setdefault((f"sector {inst.sector}", policy.max_sector_weight), []).append(s)
+        groups.setdefault((f"asset class {inst.asset_class.value}",
+                           policy.asset_class_limits.get(inst.asset_class, ZERO)), []).append(s)
+    for (label, cap), members in groups.items():
+        g_hi = sum((hi[m] for m in members), ZERO)
+        weight = g_hi / (g_hi + total_lo - sum((lo[m] for m in members), ZERO) + portfolio.cash)
+        if weight > cap:
+            breaches[label] = weight - cap
+    cash_weight = portfolio.cash / (portfolio.cash + sum(hi.values(), ZERO))
     if cash_weight < policy.min_cash_weight:
         breaches["min cash"] = policy.min_cash_weight - cash_weight
     return breaches
@@ -104,9 +127,14 @@ def suitability_violations(order: Order, policy: ClientPolicy, universe: Univers
 
 
 class PostTradeInvariantChecker:
-    def __init__(self, universe: Universe, fee_bps: Decimal):
+    def __init__(self, universe: Universe, fee_bps: Decimal, *, max_execution_age: int = 0,
+                 stale_band: tuple[Decimal, Decimal] = (Decimal("0.05"), Decimal("0.50")),
+                 max_stale_valuation_days: int = 10):
         self.universe = universe
         self.fee_bps = fee_bps
+        self.max_execution_age = max_execution_age
+        self.stale_band = stale_band
+        self.max_stale_valuation_days = max_stale_valuation_days
 
     def check(self, order: Order, before: Portfolio, after: Portfolio, policy: ClientPolicy,
               snapshot: MarketSnapshot) -> None:
@@ -129,8 +157,14 @@ class PostTradeInvariantChecker:
             if after.quantity(symbol) != expected:
                 v.append(f"I3 {symbol} quantity {after.quantity(symbol)} != expected {expected}")
 
+        # I9 fresh execution price: must be today's feed quote, never a fallback
+        q = snapshot.quotes.get(order.symbol)
+        if q is None or not (0 <= snapshot.day - q.as_of_day <= self.max_execution_age):
+            v.append(f"I9 execution price for {order.symbol} is not a fresh quote")
+            raise InvariantViolation(v)
+
         # I4 cash reconciliation (to the cent)
-        price = _price(snapshot, order.symbol)
+        price = q.price
         notional = to_money(price * order.quantity)
         fee = fee_for(notional, self.fee_bps)
         expected_cash = before.cash - notional - fee if sign == 1 else before.cash + notional - fee
@@ -146,6 +180,20 @@ class PostTradeInvariantChecker:
         for label, excess in breaches_after.items():
             if excess > breaches_before.get(label, ZERO):
                 v.append(f"I6 breach created/worsened: {label} (+{excess:.6f})")
+
+        # I8 worst case under stale valuations (buys only)
+        if order.side is Side.BUY:
+            ages = {s: _price_and_age(snapshot, s)[1] for s in set(before.positions) | set(after.positions)}
+            stale = {s: a for s, a in ages.items() if a > self.max_execution_age}
+            if stale:
+                if any(a > self.max_stale_valuation_days for a in stale.values()):
+                    v.append(f"I8 buy executed with valuation older than {self.max_stale_valuation_days}d: {stale}")
+                band = (*self.stale_band, self.max_execution_age)
+                wc_before = measure_breaches(before, policy, snapshot, self.universe, stale_band=band)
+                wc_after = measure_breaches(after, policy, snapshot, self.universe, stale_band=band)
+                for label, excess in wc_after.items():
+                    if excess > wc_before.get(label, ZERO):
+                        v.append(f"I8 worst-case breach created/worsened under stale valuation: {label}")
 
         # I7 order size
         nav_before = before.cash + sum((_price(snapshot, s) * q for s, q in before.positions.items()), ZERO)

@@ -39,6 +39,8 @@ class Decision:
     results: tuple[RuleResult, ...]
     projection: "TradeProjection | None" = None
     approval: ApprovalToken | None = None
+    # Holdings valued from a stale / fallback price for this decision: {symbol: {as_of_day, age}}
+    stale_valuations: dict | None = None
 
     @property
     def approved(self) -> bool:

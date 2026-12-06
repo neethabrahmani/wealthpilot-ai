@@ -30,7 +30,12 @@ MAX_ORDER_QUANTITY = 10**9  # sanity bound against overflowed / garbage quantiti
 @dataclass(frozen=True, slots=True)
 class GateConfig:
     fee_bps: Decimal = Decimal("5")
-    max_price_staleness_days: int = 1
+    # Execution price must be from the same day (Decision 2: stale prices are never execution prices).
+    max_price_staleness_days: int = 0
+    # Valuation of existing holdings may fall back to the last known price (Decision 1), but:
+    max_stale_valuation_days: int = 10  # older than this -> no risk-increasing trades at all
+    stale_haircut_per_sqrt_day: Decimal = Decimal("0.05")  # price uncertainty band = 5% x sqrt(age)
+    max_stale_haircut: Decimal = Decimal("0.50")
 
 
 @dataclass(frozen=True, slots=True)
