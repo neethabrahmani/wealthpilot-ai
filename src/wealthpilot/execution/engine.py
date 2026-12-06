@@ -88,6 +88,21 @@ class ExecutionEngine:
         self._accounts[policy.client_id].policy = policy
         self.audit.append("POLICY_UPDATED", {"policy": policy}, day)
 
+    def update_universe(self, universe: Universe, day: int = 0) -> None:
+        """Swap in today's instrument attributes (e.g. liquidity stressed by a liquidity shock).
+
+        Gate and post-trade checker always see the same universe. Rules are unchanged, so
+        this can only make suitability stricter or looser according to market facts.
+        """
+        changed = {s: i.liquidity_days for s, i in universe.items()
+                   if s not in self.universe or self.universe[s] != i}
+        removed = sorted(set(self.universe) - set(universe))
+        self.universe = universe
+        self.gate.universe = universe
+        self.checker.universe = universe
+        if changed or removed:
+            self.audit.append("UNIVERSE_UPDATED", {"liquidity_days": changed, "removed": removed}, day)
+
     # ----------------------------------------------------------------- queries
 
     def portfolio(self, client_id: str) -> Portfolio:

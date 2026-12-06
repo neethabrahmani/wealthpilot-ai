@@ -1,0 +1,78 @@
+{
+  "n_clients": 50,
+  "id_prefix": "C",
+  "initial_cash_range": ["50000", "5000000"],
+  "archetypes": {
+    "preservation": {
+      "weight": 0.15,
+      "risk_tolerance": [1, 2],
+      "objectives": ["capital_preservation"],
+      "horizon_years": [1, 5],
+      "asset_class_caps": {"cash_equivalent": [0.30, 0.70], "bond": [0.50, 0.90], "equity": [0.0, 0.15]},
+      "max_position_weight": [0.10, 0.30],
+      "max_sector_weight": [0.30, 0.60],
+      "min_cash_weight": [0.03, 0.10],
+      "max_order_weight": [0.05, 0.20],
+      "complex_products_prob": 0.0
+    },
+    "income": {
+      "weight": 0.20,
+      "risk_tolerance": [2, 3],
+      "objectives": ["income", "capital_preservation"],
+      "horizon_years": [2, 10],
+      "asset_class_caps": {"cash_equivalent": [0.10, 0.40], "bond": [0.40, 0.80], "equity": [0.15, 0.40], "real_estate": [0.0, 0.15]},
+      "max_position_weight": [0.08, 0.20],
+      "max_sector_weight": [0.25, 0.50],
+      "min_cash_weight": [0.02, 0.06],
+      "max_order_weight": [0.05, 0.20],
+      "complex_products_prob": 0.0
+    },
+    "balanced": {
+      "weight": 0.30,
+      "risk_tolerance": [3, 4],
+      "objectives": ["balanced", "income"],
+      "horizon_years": [4, 15],
+      "asset_class_caps": {"cash_equivalent": [0.05, 0.30], "bond": [0.25, 0.60], "equity": [0.35, 0.65], "commodity": [0.0, 0.10], "real_estate": [0.0, 0.15]},
+      "max_position_weight": [0.06, 0.15],
+      "max_sector_weight": [0.20, 0.40],
+      "min_cash_weight": [0.01, 0.05],
+      "max_order_weight": [0.05, 0.15],
+      "complex_products_prob": 0.05
+    },
+    "growth": {
+      "weight": 0.25,
+      "risk_tolerance": [4, 5],
+      "objectives": ["growth", "balanced"],
+      "horizon_years": [7, 25],
+      "asset_class_caps": {"cash_equivalent": [0.02, 0.20], "bond": [0.05, 0.35], "equity": [0.55, 0.90], "commodity": [0.0, 0.15], "real_estate": [0.0, 0.20], "alternative": [0.0, 0.10]},
+      "max_position_weight": [0.05, 0.15],
+      "max_sector_weight": [0.20, 0.45],
+      "min_cash_weight": [0.01, 0.03],
+      "max_order_weight": [0.05, 0.15],
+      "complex_products_prob": 0.2
+    },
+    "aggressive": {
+      "weight": 0.10,
+      "risk_tolerance": [5, 5],
+      "objectives": ["aggressive_growth", "growth"],
+      "horizon_years": [10, 30],
+      "asset_class_caps": {"cash_equivalent": [0.01, 0.15], "bond": [0.0, 0.20], "equity": [0.70, 1.00], "commodity": [0.0, 0.20], "real_estate": [0.0, 0.20], "alternative": [0.0, 0.25]},
+      "max_position_weight": [0.05, 0.20],
+      "max_sector_weight": [0.25, 0.60],
+      "min_cash_weight": [0.0, 0.02],
+      "max_order_weight": [0.05, 0.20],
+      "complex_products_prob": 0.5
+    }
+  },
+  "liquidity_needs": {
+    "high":   {"weight": 0.25, "max_liquidity_days": [1, 2]},
+    "medium": {"weight": 0.45, "max_liquidity_days": [3, 10]},
+    "low":    {"weight": 0.30, "max_liquidity_days": [15, 120]}
+  },
+  "esg_exclusion_prob": 0.35,
+  "esg_sectors": ["tobacco", "energy"],
+  "restricted_symbol_prob": 0.15,
+  "min_investable_capacity": 0.6,
+  "min_suitable_instruments": 3,
+  "max_resample_attempts": 200
+}

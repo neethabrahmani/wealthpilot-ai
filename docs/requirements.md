@@ -132,8 +132,8 @@ Header: Problem number and title · Candidate name · Institution and roll numbe
 ## 3. Delivery phases
 | Phase | Scope |
 |---|---|
-| **1** | Compliance and suitability engine: domain models, suitability engine, pre-trade gate, post-trade invariant checker, approval/rejection, audit trail, adversarial tests |
-| 2 | Synthetic market simulator and client-profile generator (seeded) |
+| **1** ✅ | Compliance and suitability engine: domain models, suitability engine, pre-trade gate, post-trade invariant checker, approval/rejection, audit trail, adversarial tests |
+| **2** ✅ | Synthetic market simulator (504 days) and client-profile generator (seeded) |
 | 3 | Agents and orchestrator (50 clients × 504 days), metrics |
 | 4 | Dockerfile, `make run`, README, SUBMISSION.md, benchmarks, freeze |
 | Optional | Frontend or dashboard, only after the core engine is tested |
