@@ -1,0 +1,18 @@
+{
+  "prices": [
+    {
+      "date": "2025-01-02",
+      "symbol": "GOVS",
+      "price": "100.00",
+      "liquidity_days": "1",
+      "volume": "150000"
+    },
+    {
+      "date": "2025-01-03",
+      "symbol": "GOVS",
+      "price": "100.12",
+      "liquidity_days": "1",
+      "volume": "98000"
+    }
+  ]
+}

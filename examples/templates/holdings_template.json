@@ -1,0 +1,20 @@
+{
+  "portfolios": [
+    {
+      "client_id": "CL001",
+      "cash": "250000.00",
+      "positions": [
+        {
+          "symbol": "GOVS",
+          "quantity": 200,
+          "avg_purchase_price": "99.50"
+        }
+      ]
+    },
+    {
+      "client_id": "CL002",
+      "cash": "120000.00",
+      "positions": []
+    }
+  ]
+}

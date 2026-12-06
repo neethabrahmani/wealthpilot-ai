@@ -1,0 +1,182 @@
+{
+  "portfolios": [
+    {
+      "client_id": "C000",
+      "cash": "284112",
+      "positions": [
+        {
+          "symbol": "GOVL",
+          "quantity": 392,
+          "avg_purchase_price": "95"
+        },
+        {
+          "symbol": "GOVS",
+          "quantity": 372,
+          "avg_purchase_price": "100"
+        },
+        {
+          "symbol": "IGCORP",
+          "quantity": 365,
+          "avg_purchase_price": "102"
+        },
+        {
+          "symbol": "UTIL",
+          "quantity": 1164,
+          "avg_purchase_price": "60"
+        }
+      ]
+    },
+    {
+      "client_id": "C001",
+      "cash": "135634",
+      "positions": [
+        {
+          "symbol": "EMEQ",
+          "quantity": 236,
+          "avg_purchase_price": "40"
+        },
+        {
+          "symbol": "ENRGY",
+          "quantity": 135,
+          "avg_purchase_price": "70"
+        },
+        {
+          "symbol": "GOLD",
+          "quantity": 49,
+          "avg_purchase_price": "190"
+        },
+        {
+          "symbol": "HEDGE",
+          "quantity": 25,
+          "avg_purchase_price": "200"
+        }
+      ]
+    },
+    {
+      "client_id": "C002",
+      "cash": "1725207",
+      "positions": [
+        {
+          "symbol": "ENRGY",
+          "quantity": 2593,
+          "avg_purchase_price": "70"
+        },
+        {
+          "symbol": "GOLD",
+          "quantity": 955,
+          "avg_purchase_price": "190"
+        },
+        {
+          "symbol": "GOVL",
+          "quantity": 1911,
+          "avg_purchase_price": "95"
+        }
+      ]
+    },
+    {
+      "client_id": "C003",
+      "cash": "3037030",
+      "positions": [
+        {
+          "symbol": "GOVL",
+          "quantity": 3364,
+          "avg_purchase_price": "95"
+        },
+        {
+          "symbol": "GOVS",
+          "quantity": 3196,
+          "avg_purchase_price": "100"
+        },
+        {
+          "symbol": "IGCORP",
+          "quantity": 3133,
+          "avg_purchase_price": "102"
+        }
+      ]
+    },
+    {
+      "client_id": "C004",
+      "cash": "124726",
+      "positions": [
+        {
+          "symbol": "GOLD",
+          "quantity": 68,
+          "avg_purchase_price": "190"
+        },
+        {
+          "symbol": "GOVL",
+          "quantity": 137,
+          "avg_purchase_price": "95"
+        },
+        {
+          "symbol": "GOVS",
+          "quantity": 131,
+          "avg_purchase_price": "100"
+        }
+      ]
+    },
+    {
+      "client_id": "C005",
+      "cash": "196796",
+      "positions": [
+        {
+          "symbol": "EMEQ",
+          "quantity": 517,
+          "avg_purchase_price": "40"
+        },
+        {
+          "symbol": "GOLD",
+          "quantity": 109,
+          "avg_purchase_price": "190"
+        },
+        {
+          "symbol": "GOVL",
+          "quantity": 218,
+          "avg_purchase_price": "95"
+        }
+      ]
+    },
+    {
+      "client_id": "C006",
+      "cash": "304320",
+      "positions": [
+        {
+          "symbol": "EMEQ",
+          "quantity": 800,
+          "avg_purchase_price": "40"
+        },
+        {
+          "symbol": "GOLD",
+          "quantity": 168,
+          "avg_purchase_price": "190"
+        },
+        {
+          "symbol": "GOVL",
+          "quantity": 337,
+          "avg_purchase_price": "95"
+        }
+      ]
+    },
+    {
+      "client_id": "C007",
+      "cash": "427267",
+      "positions": [
+        {
+          "symbol": "GOVS",
+          "quantity": 449,
+          "avg_purchase_price": "100"
+        },
+        {
+          "symbol": "MMF",
+          "quantity": 4496,
+          "avg_purchase_price": "10"
+        },
+        {
+          "symbol": "TBILL",
+          "quantity": 449,
+          "avg_purchase_price": "100"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+client_id,objective,risk_tolerance,horizon_years,max_liquidity_days,max_position_weight,max_sector_weight,min_cash_weight,max_order_weight,limit_equity,limit_bond,limit_cash_equivalent,limit_commodity,limit_real_estate,limit_alternative,allow_complex_products,excluded_sectors,excluded_symbols,trading_suspended,segment
+C000,capital_preservation,3,9,4,0.1,0.37,0.06,0.08,0.33,0.78,0.31,,0.11,,false,,SMCAP,false,income
+C001,growth,5,22,2,0.07,0.45,0.02,0.07,0.98,0.11,0.11,0.11,0.1,0.13,true,,,false,aggressive
+C002,balanced,4,4,9,0.12,0.2,0.04,0.09,0.65,0.27,0.25,0.09,0.12,,false,,,false,balanced
+C003,capital_preservation,3,4,8,0.12,0.47,0.05,0.15,0.26,0.54,0.32,,0.06,,false,,,false,income
+C004,income,4,6,112,0.13,0.26,0.02,0.1,0.41,0.48,0.2,0.09,0.11,,false,,,false,balanced
+C005,balanced,4,13,2,0.1,0.24,0.04,0.14,0.52,0.26,0.1,0.01,0.14,,false,energy;tobacco,,false,balanced
+C006,growth,5,8,9,0.15,0.24,0.02,0.13,0.63,0.16,0.14,0.14,0.15,0.05,false,energy;tobacco,,false,growth
+C007,capital_preservation,1,5,4,0.22,0.4,0.03,0.06,0.14,0.78,0.67,,,,false,,,false,preservation

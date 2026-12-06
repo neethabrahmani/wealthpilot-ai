@@ -1,0 +1,22 @@
+{
+  "instruments": [
+    {
+      "symbol": "GOVS",
+      "asset_class": "bond",
+      "sector": "government",
+      "risk_rating": "1",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "0"
+    },
+    {
+      "symbol": "LGTECH",
+      "asset_class": "equity",
+      "sector": "technology",
+      "risk_rating": "4",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "3"
+    }
+  ]
+}

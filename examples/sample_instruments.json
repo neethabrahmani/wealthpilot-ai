@@ -1,0 +1,202 @@
+{
+  "instruments": [
+    {
+      "symbol": "EMEQ",
+      "asset_class": "equity",
+      "sector": "emerging",
+      "risk_rating": "4",
+      "liquidity_days": "2",
+      "complex_product": "false",
+      "min_horizon_years": "5"
+    },
+    {
+      "symbol": "ENRGY",
+      "asset_class": "equity",
+      "sector": "energy",
+      "risk_rating": "4",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "3"
+    },
+    {
+      "symbol": "GOLD",
+      "asset_class": "commodity",
+      "sector": "commodities",
+      "risk_rating": "3",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "2"
+    },
+    {
+      "symbol": "GOVL",
+      "asset_class": "bond",
+      "sector": "government",
+      "risk_rating": "2",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "2"
+    },
+    {
+      "symbol": "GOVS",
+      "asset_class": "bond",
+      "sector": "government",
+      "risk_rating": "1",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "0"
+    },
+    {
+      "symbol": "HEDGE",
+      "asset_class": "alternative",
+      "sector": "hedge_fund",
+      "risk_rating": "4",
+      "liquidity_days": "30",
+      "complex_product": "true",
+      "min_horizon_years": "3"
+    },
+    {
+      "symbol": "HYCORP",
+      "asset_class": "bond",
+      "sector": "industrials",
+      "risk_rating": "3",
+      "liquidity_days": "3",
+      "complex_product": "false",
+      "min_horizon_years": "3"
+    },
+    {
+      "symbol": "IGCORP",
+      "asset_class": "bond",
+      "sector": "financials",
+      "risk_rating": "2",
+      "liquidity_days": "2",
+      "complex_product": "false",
+      "min_horizon_years": "1"
+    },
+    {
+      "symbol": "LEV2X",
+      "asset_class": "equity",
+      "sector": "technology",
+      "risk_rating": "5",
+      "liquidity_days": "1",
+      "complex_product": "true",
+      "min_horizon_years": "1"
+    },
+    {
+      "symbol": "LGBANK",
+      "asset_class": "equity",
+      "sector": "financials",
+      "risk_rating": "3",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "3"
+    },
+    {
+      "symbol": "LGCONS",
+      "asset_class": "equity",
+      "sector": "consumer",
+      "risk_rating": "3",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "3"
+    },
+    {
+      "symbol": "LGHLTH",
+      "asset_class": "equity",
+      "sector": "healthcare",
+      "risk_rating": "3",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "3"
+    },
+    {
+      "symbol": "LGTECH",
+      "asset_class": "equity",
+      "sector": "technology",
+      "risk_rating": "3",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "3"
+    },
+    {
+      "symbol": "MMF",
+      "asset_class": "cash_equivalent",
+      "sector": "financials",
+      "risk_rating": "1",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "0"
+    },
+    {
+      "symbol": "OILF",
+      "asset_class": "commodity",
+      "sector": "commodities",
+      "risk_rating": "5",
+      "liquidity_days": "1",
+      "complex_product": "true",
+      "min_horizon_years": "1"
+    },
+    {
+      "symbol": "PRVRE",
+      "asset_class": "real_estate",
+      "sector": "real_estate",
+      "risk_rating": "4",
+      "liquidity_days": "60",
+      "complex_product": "false",
+      "min_horizon_years": "7"
+    },
+    {
+      "symbol": "PVTEQ",
+      "asset_class": "alternative",
+      "sector": "private_equity",
+      "risk_rating": "5",
+      "liquidity_days": "90",
+      "complex_product": "true",
+      "min_horizon_years": "7"
+    },
+    {
+      "symbol": "REIT",
+      "asset_class": "real_estate",
+      "sector": "real_estate",
+      "risk_rating": "3",
+      "liquidity_days": "2",
+      "complex_product": "false",
+      "min_horizon_years": "5"
+    },
+    {
+      "symbol": "SMCAP",
+      "asset_class": "equity",
+      "sector": "technology",
+      "risk_rating": "4",
+      "liquidity_days": "3",
+      "complex_product": "false",
+      "min_horizon_years": "5"
+    },
+    {
+      "symbol": "TBILL",
+      "asset_class": "cash_equivalent",
+      "sector": "government",
+      "risk_rating": "1",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "0"
+    },
+    {
+      "symbol": "TOBCO",
+      "asset_class": "equity",
+      "sector": "tobacco",
+      "risk_rating": "3",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "3"
+    },
+    {
+      "symbol": "UTIL",
+      "asset_class": "equity",
+      "sector": "utilities",
+      "risk_rating": "2",
+      "liquidity_days": "1",
+      "complex_product": "false",
+      "min_horizon_years": "2"
+    }
+  ]
+}

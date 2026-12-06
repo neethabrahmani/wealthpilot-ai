@@ -1,0 +1,4 @@
+client_id,symbol,quantity,avg_purchase_price
+CL001,CASH,250000.00,
+CL001,GOVS,200,99.50
+CL002,CASH,120000.00,

@@ -1,0 +1,3 @@
+symbol,asset_class,sector,risk_rating,liquidity_days,complex_product,min_horizon_years
+GOVS,bond,government,1,1,false,0
+LGTECH,equity,technology,4,1,false,3

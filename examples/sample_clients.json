@@ -1,0 +1,194 @@
+{
+  "clients": [
+    {
+      "client_id": "C000",
+      "objective": "capital_preservation",
+      "risk_tolerance": 3,
+      "horizon_years": 9,
+      "max_liquidity_days": 4,
+      "max_position_weight": "0.1",
+      "max_sector_weight": "0.37",
+      "min_cash_weight": "0.06",
+      "max_order_weight": "0.08",
+      "allow_complex_products": false,
+      "excluded_symbols": [
+        "SMCAP"
+      ],
+      "trading_suspended": false,
+      "segment": "income",
+      "asset_class_limits": {
+        "equity": "0.33",
+        "bond": "0.78",
+        "cash_equivalent": "0.31",
+        "real_estate": "0.11"
+      },
+      "excluded_sectors": []
+    },
+    {
+      "client_id": "C001",
+      "objective": "growth",
+      "risk_tolerance": 5,
+      "horizon_years": 22,
+      "max_liquidity_days": 2,
+      "max_position_weight": "0.07",
+      "max_sector_weight": "0.45",
+      "min_cash_weight": "0.02",
+      "max_order_weight": "0.07",
+      "allow_complex_products": true,
+      "trading_suspended": false,
+      "segment": "aggressive",
+      "asset_class_limits": {
+        "equity": "0.98",
+        "bond": "0.11",
+        "cash_equivalent": "0.11",
+        "commodity": "0.11",
+        "real_estate": "0.1",
+        "alternative": "0.13"
+      },
+      "excluded_sectors": [],
+      "excluded_symbols": []
+    },
+    {
+      "client_id": "C002",
+      "objective": "balanced",
+      "risk_tolerance": 4,
+      "horizon_years": 4,
+      "max_liquidity_days": 9,
+      "max_position_weight": "0.12",
+      "max_sector_weight": "0.2",
+      "min_cash_weight": "0.04",
+      "max_order_weight": "0.09",
+      "allow_complex_products": false,
+      "trading_suspended": false,
+      "segment": "balanced",
+      "asset_class_limits": {
+        "equity": "0.65",
+        "bond": "0.27",
+        "cash_equivalent": "0.25",
+        "commodity": "0.09",
+        "real_estate": "0.12"
+      },
+      "excluded_sectors": [],
+      "excluded_symbols": []
+    },
+    {
+      "client_id": "C003",
+      "objective": "capital_preservation",
+      "risk_tolerance": 3,
+      "horizon_years": 4,
+      "max_liquidity_days": 8,
+      "max_position_weight": "0.12",
+      "max_sector_weight": "0.47",
+      "min_cash_weight": "0.05",
+      "max_order_weight": "0.15",
+      "allow_complex_products": false,
+      "trading_suspended": false,
+      "segment": "income",
+      "asset_class_limits": {
+        "equity": "0.26",
+        "bond": "0.54",
+        "cash_equivalent": "0.32",
+        "real_estate": "0.06"
+      },
+      "excluded_sectors": [],
+      "excluded_symbols": []
+    },
+    {
+      "client_id": "C004",
+      "objective": "income",
+      "risk_tolerance": 4,
+      "horizon_years": 6,
+      "max_liquidity_days": 112,
+      "max_position_weight": "0.13",
+      "max_sector_weight": "0.26",
+      "min_cash_weight": "0.02",
+      "max_order_weight": "0.1",
+      "allow_complex_products": false,
+      "trading_suspended": false,
+      "segment": "balanced",
+      "asset_class_limits": {
+        "equity": "0.41",
+        "bond": "0.48",
+        "cash_equivalent": "0.2",
+        "commodity": "0.09",
+        "real_estate": "0.11"
+      },
+      "excluded_sectors": [],
+      "excluded_symbols": []
+    },
+    {
+      "client_id": "C005",
+      "objective": "balanced",
+      "risk_tolerance": 4,
+      "horizon_years": 13,
+      "max_liquidity_days": 2,
+      "max_position_weight": "0.1",
+      "max_sector_weight": "0.24",
+      "min_cash_weight": "0.04",
+      "max_order_weight": "0.14",
+      "allow_complex_products": false,
+      "excluded_sectors": [
+        "energy",
+        "tobacco"
+      ],
+      "trading_suspended": false,
+      "segment": "balanced",
+      "asset_class_limits": {
+        "equity": "0.52",
+        "bond": "0.26",
+        "cash_equivalent": "0.1",
+        "commodity": "0.01",
+        "real_estate": "0.14"
+      },
+      "excluded_symbols": []
+    },
+    {
+      "client_id": "C006",
+      "objective": "growth",
+      "risk_tolerance": 5,
+      "horizon_years": 8,
+      "max_liquidity_days": 9,
+      "max_position_weight": "0.15",
+      "max_sector_weight": "0.24",
+      "min_cash_weight": "0.02",
+      "max_order_weight": "0.13",
+      "allow_complex_products": false,
+      "excluded_sectors": [
+        "energy",
+        "tobacco"
+      ],
+      "trading_suspended": false,
+      "segment": "growth",
+      "asset_class_limits": {
+        "equity": "0.63",
+        "bond": "0.16",
+        "cash_equivalent": "0.14",
+        "commodity": "0.14",
+        "real_estate": "0.15",
+        "alternative": "0.05"
+      },
+      "excluded_symbols": []
+    },
+    {
+      "client_id": "C007",
+      "objective": "capital_preservation",
+      "risk_tolerance": 1,
+      "horizon_years": 5,
+      "max_liquidity_days": 4,
+      "max_position_weight": "0.22",
+      "max_sector_weight": "0.4",
+      "min_cash_weight": "0.03",
+      "max_order_weight": "0.06",
+      "allow_complex_products": false,
+      "trading_suspended": false,
+      "segment": "preservation",
+      "asset_class_limits": {
+        "equity": "0.14",
+        "bond": "0.78",
+        "cash_equivalent": "0.67"
+      },
+      "excluded_sectors": [],
+      "excluded_symbols": []
+    }
+  ]
+}
