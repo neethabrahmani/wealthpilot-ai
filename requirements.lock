@@ -1,8 +1,27 @@
-# Fully pinned, transitive dependency set (generated with `pip freeze`, Python 3.12/3.13).
-hypothesis==6.170.29
-iniconfig==2.3.1
-packaging==26.4
-pluggy==1.7.0
-Pygments==2.21.0
-pytest==9.1.1
-sortedcontainers==2.4.0
+# Fully pinned, transitive dependency set for the TEST tools (the application itself is stdlib-only).
+# Hashes cover wheels for CPython 3.12/3.13 on Linux x86_64/aarch64, macOS and Windows, plus the
+# hypothesis sdist. Install with:  pip install --require-hashes -r requirements.lock
+hypothesis==6.170.29 \
+    --hash=sha256:47a46696d0b7f581a00d91168b9e1284d7640372a76aa4386578b347f33fc90b \
+    --hash=sha256:e56fa3f7ec2dbfc3255dd9ad953c17ab09e6c43bb0f247ea9eb8a0d4c8074c28 \
+    --hash=sha256:fa120f5b3db5a5fa84ef4e7e8a5edb8efc75bb6eda96df353d61e34e28ea2e9f \
+    --hash=sha256:bd7a26e6582618d2a4683182c5535b5358c1b07c3b1e83bc83ef705cbed26d4c \
+    --hash=sha256:b0e15b22275b8ec8d167ff0234cf7c670f1df559c29f84b1ab7a0baa7c93a050 \
+    --hash=sha256:fe9f1ed3a6b9fd322d5ef9f892417051fc06d97c848bf0661af920e56bb2ab28 \
+    --hash=sha256:978943aafa07fc95eaf445486ecf03c2808b5c4022244fd7280f2e60d6217da1 \
+    --hash=sha256:4e52502ecb037878eda46b850514830f1c9be0b598e8e862be51f34569eb5417 \
+    --hash=sha256:73bfa538b3f8e01507dd7a7877a272dc1fd65197bb759df663d74c3bdc6f5875 \
+    --hash=sha256:7cc640c8dbb10f1275cd2b5e1dea8071481511b7b03662a27a7cc66e0a5fda16 \
+    --hash=sha256:de2a7f3c1f2a58321b7ae9a283b256b7e9fc2c4719133bbf437114d6cd7f1d9b
+iniconfig==2.3.1 \
+    --hash=sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
+pluggy==1.7.0 \
+    --hash=sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec
+Pygments==2.21.0 \
+    --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9
+pytest==9.1.1 \
+    --hash=sha256:37a86b45efb9a47a61a36449063e8e18d0cab3161329fc099eb21783169c4f0c
+sortedcontainers==2.4.0 \
+    --hash=sha256:a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0

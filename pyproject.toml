@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Autonomous multi-client portfolio management with fail-closed compliance (Yubi Challenge, Problem 5)"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
-# Runtime has no third-party dependencies in Phase 1 (stdlib only).
+# The application has no third-party runtime dependencies (Python standard library only).
 dependencies = []
 
 [project.optional-dependencies]
@@ -22,3 +22,6 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
 addopts = "-q --strict-markers"
+markers = [
+    "e2e: end-to-end runs of the complete application (CLI subprocess, Docker)",
+]

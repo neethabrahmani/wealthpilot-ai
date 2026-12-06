@@ -93,7 +93,6 @@ def plan_orders(client_id: str, day: int, portfolio: Portfolio, exp: Exposures, 
                 cfg: StrategyConfig, flags: Mapping[str, float] | None = None, allow_sells: bool = True,
                 allow_buys: bool = True) -> Plan:
     nav = exp.nav
-    navf = float(nav)
     current = {s: float(w) for s, w in exp.position_weights.items()}
     want = dict(targets)
     breached = dict(flags or {})

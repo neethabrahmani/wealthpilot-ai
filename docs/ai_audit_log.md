@@ -162,3 +162,45 @@ The candidate reviews and approves each phase. Rules for this project: no fabric
 ### 21. Small mistakes in AI-written tests during the review
 - The first miniature reproductions held 30% in GOVB against a 10% position cap, so the gate (correctly) rejected the trades for an unrelated reason. The portfolios were rebuilt within all caps.
 - Four Phase 3 unit tests in `test_valuation_fallback.py` asserted the *old* default (sells allowed with stale valuations). Their assertions were kept unchanged, and the gate mode they test (`worst_case_band`) is now named explicitly. Fail-closed has its own tests.
+
+---
+
+## Phase 4: Reproducible execution and submission
+
+### 22. A `make clean` target that could delete far more than intended (unsafe command)
+- **What the AI wrote:** `clean: rm -rf $(OUT)`. If `OUT` were overridden to empty or to `.`, it would delete the wrong tree.
+- **Detection:** the Claude Code safety check blocked the command as an unsafe variable-based delete.
+- **Fix:** the target was removed entirely. Output goes to the git-ignored `out/`, which users can delete by hand. No delete commands remain in the Makefile.
+
+### 23. Docker image unusable with a host volume (wrong assumption)
+- **What the AI wrote:** a hardened image running as a dedicated non-root user.
+- **What happened:** `docker run -v "$PWD/out:/app/out" wealthpilot` failed with `PermissionError: [Errno 13] Permission denied: '/app/out/audit_adaptive.jsonl'`, because the host directory was owned by a different uid. This is exactly the command an evaluator would type.
+- **Fix:**
+  - The image runs as root by default, and `/app/out` is writable by anyone.
+  - README and the Makefile recommend `--user "$(id -u):$(id -g)"`.
+  - The CLI now probes the output directory first and exits with code 2 and a hint, instead of crashing after the simulation.
+- **Regression tests:** `test_unwritable_output_location_exits_2_with_hint`; the Docker end-to-end test runs with a mounted folder.
+
+### 24. Exit-code handler that would mislabel internal bugs as "bad input" (error-handling flaw)
+- **What the AI wrote:** the first `run.py` caught `ValueError/TypeError/KeyError` around the *whole* run and printed "INPUT ERROR (exit 2)".
+- **Why it was wrong:** a genuine bug inside the simulation would then be reported as the user's fault, with the safety-relevant exit code hidden.
+- **Fix:** only loading and building the scenario converts these exceptions to `ConfigError`. Anything else crashes with a traceback (non-zero exit).
+- **Regression tests:** the parametrized `test_malformed_inputs_exit_2_with_clear_message`, plus the exit-1 tests, which need the simulation errors to propagate.
+
+### 25. Halt reason printed as `True` (small bug)
+- **What happened:** the first failure message used `engine.halted`, which is a bool, as the reason.
+- **Fix:** the message now quotes the `INVARIANT_VIOLATION` audit payload.
+- **Regression test:** `test_halt_by_post_trade_checker_gives_exit_1` checks the stderr text.
+
+### 26. Leftovers found by static analysis, and a lockfile that would fail on other platforms
+- `pyflakes` found an unused variable (`navf` in `rebalance.py`) and two unused test imports. All were removed; `pyflakes` is now clean.
+- **Hash-pinned lock:** the first `requirements.lock` hashed only the x86-64 wheels. Hypothesis ships platform-specific wheels, so `pip install --require-hashes` would have failed on arm64 (e.g. Apple Silicon Docker). The lock now lists hashes for every published wheel and the sdist. It was verified by installing into a fresh venv; the frozen set was identical.
+
+## Summary
+| Phase | Entries | Most serious |
+|---|---|---|
+| 1 Compliance engine | 1–5 | approval token not bound to price |
+| 2 Market and clients | 6–9 | GARCH volatility explosion |
+| 3 Agents | 10–17 | corrective trims skipped; hidden breaches under extreme data |
+| Safety review | 18–21 | "sells are always safe" (fixed by fail-closed + I10) |
+| 4 Submission | 22–26 | Docker mount permission failure; unsafe clean target |

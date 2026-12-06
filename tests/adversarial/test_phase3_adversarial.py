@@ -7,13 +7,11 @@ never taken on trust.
 from __future__ import annotations
 
 import dataclasses
-from decimal import Decimal
 
 from wealthpilot.agents import PortfolioManagerAgent
 from wealthpilot.compliance import GateConfig
 from wealthpilot.config import Scenario
 from wealthpilot.domain import Objective, Order, RiskLevel, Side
-from wealthpilot.market import MarketSimulator
 from wealthpilot.portfolio.rebalance import Plan
 from wealthpilot.simulation import Orchestrator
 
