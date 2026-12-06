@@ -1,0 +1,7 @@
+{
+  "market_seed": 20261206,
+  "client_seed": 50,
+  "market_config": "market.default.json",
+  "client_config": "clients.default.json",
+  "strategy_config": "strategy.default.json"
+}

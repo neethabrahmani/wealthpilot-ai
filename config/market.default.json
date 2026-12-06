@@ -1,0 +1,381 @@
+{
+  "trading_days": 504,
+  "days_per_year": 252,
+  "student_t_dof": 5,
+  "min_price": "0.01",
+  "market_factor": {
+    "annual_drift": 0.06,
+    "annual_vol": 0.14
+  },
+  "garch": {
+    "alpha": 0.08,
+    "beta": 0.9
+  },
+  "regimes": [
+    {
+      "name": "calm",
+      "drift_mult": 1.3,
+      "vol_mult": 0.75
+    },
+    {
+      "name": "normal",
+      "drift_mult": 1.0,
+      "vol_mult": 1.0
+    },
+    {
+      "name": "stressed",
+      "drift_mult": -0.3,
+      "vol_mult": 1.35
+    },
+    {
+      "name": "crisis",
+      "drift_mult": -1.5,
+      "vol_mult": 1.9
+    }
+  ],
+  "initial_regime": "normal",
+  "transition_matrix": [
+    [
+      0.985,
+      0.013,
+      0.002,
+      0.0
+    ],
+    [
+      0.01,
+      0.98,
+      0.009,
+      0.001
+    ],
+    [
+      0.002,
+      0.025,
+      0.963,
+      0.01
+    ],
+    [
+      0.0,
+      0.01,
+      0.04,
+      0.95
+    ]
+  ],
+  "events": {
+    "crash_prob_per_day": 0.002,
+    "crash_return_range": [
+      -0.12,
+      -0.05
+    ],
+    "rally_prob_per_day": 0.002,
+    "rally_return_range": [
+      0.03,
+      0.07
+    ],
+    "guarantee_crash": true,
+    "guarantee_rally": true,
+    "liquidity_shock_prob_per_day": 0.004,
+    "liquidity_shock_duration_range": [
+      3,
+      15
+    ],
+    "liquidity_shock_breadth": 0.3,
+    "liquidity_shock_multiplier": 10,
+    "halt_prob_during_shock": 0.25
+  },
+  "data_quality": {
+    "missing_price_prob": 0.005,
+    "stale_price_prob": 0.005,
+    "stale_age_range": [
+      2,
+      5
+    ]
+  },
+  "assets": [
+    {
+      "symbol": "TBILL",
+      "asset_class": "cash_equivalent",
+      "sector": "government",
+      "risk_rating": 1,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 0,
+      "start_price": "100.00",
+      "beta": 0.0,
+      "annual_drift": 0.03,
+      "idio_vol": 0.005
+    },
+    {
+      "symbol": "MMF",
+      "asset_class": "cash_equivalent",
+      "sector": "financials",
+      "risk_rating": 1,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 0,
+      "start_price": "10.00",
+      "beta": 0.0,
+      "annual_drift": 0.032,
+      "idio_vol": 0.004
+    },
+    {
+      "symbol": "GOVS",
+      "asset_class": "bond",
+      "sector": "government",
+      "risk_rating": 1,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 0,
+      "start_price": "100.00",
+      "beta": -0.1,
+      "annual_drift": 0.035,
+      "idio_vol": 0.03
+    },
+    {
+      "symbol": "GOVL",
+      "asset_class": "bond",
+      "sector": "government",
+      "risk_rating": 2,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 2,
+      "start_price": "95.00",
+      "beta": -0.2,
+      "annual_drift": 0.04,
+      "idio_vol": 0.08
+    },
+    {
+      "symbol": "IGCORP",
+      "asset_class": "bond",
+      "sector": "financials",
+      "risk_rating": 2,
+      "liquidity_days": 2,
+      "complex_product": false,
+      "min_horizon_years": 1,
+      "start_price": "102.00",
+      "beta": 0.15,
+      "annual_drift": 0.045,
+      "idio_vol": 0.05
+    },
+    {
+      "symbol": "HYCORP",
+      "asset_class": "bond",
+      "sector": "industrials",
+      "risk_rating": 3,
+      "liquidity_days": 3,
+      "complex_product": false,
+      "min_horizon_years": 3,
+      "start_price": "88.00",
+      "beta": 0.4,
+      "annual_drift": 0.06,
+      "idio_vol": 0.09
+    },
+    {
+      "symbol": "LGTECH",
+      "asset_class": "equity",
+      "sector": "technology",
+      "risk_rating": 3,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 3,
+      "start_price": "180.00",
+      "beta": 1.2,
+      "annual_drift": 0.09,
+      "idio_vol": 0.18
+    },
+    {
+      "symbol": "LGBANK",
+      "asset_class": "equity",
+      "sector": "financials",
+      "risk_rating": 3,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 3,
+      "start_price": "45.00",
+      "beta": 1.1,
+      "annual_drift": 0.07,
+      "idio_vol": 0.15
+    },
+    {
+      "symbol": "LGHLTH",
+      "asset_class": "equity",
+      "sector": "healthcare",
+      "risk_rating": 3,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 3,
+      "start_price": "120.00",
+      "beta": 0.8,
+      "annual_drift": 0.07,
+      "idio_vol": 0.14
+    },
+    {
+      "symbol": "LGCONS",
+      "asset_class": "equity",
+      "sector": "consumer",
+      "risk_rating": 3,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 3,
+      "start_price": "75.00",
+      "beta": 0.9,
+      "annual_drift": 0.065,
+      "idio_vol": 0.13
+    },
+    {
+      "symbol": "UTIL",
+      "asset_class": "equity",
+      "sector": "utilities",
+      "risk_rating": 2,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 2,
+      "start_price": "60.00",
+      "beta": 0.5,
+      "annual_drift": 0.05,
+      "idio_vol": 0.1
+    },
+    {
+      "symbol": "ENRGY",
+      "asset_class": "equity",
+      "sector": "energy",
+      "risk_rating": 4,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 3,
+      "start_price": "70.00",
+      "beta": 1.1,
+      "annual_drift": 0.07,
+      "idio_vol": 0.25
+    },
+    {
+      "symbol": "TOBCO",
+      "asset_class": "equity",
+      "sector": "tobacco",
+      "risk_rating": 3,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 3,
+      "start_price": "35.00",
+      "beta": 0.6,
+      "annual_drift": 0.05,
+      "idio_vol": 0.12
+    },
+    {
+      "symbol": "SMCAP",
+      "asset_class": "equity",
+      "sector": "technology",
+      "risk_rating": 4,
+      "liquidity_days": 3,
+      "complex_product": false,
+      "min_horizon_years": 5,
+      "start_price": "25.00",
+      "beta": 1.4,
+      "annual_drift": 0.11,
+      "idio_vol": 0.3
+    },
+    {
+      "symbol": "EMEQ",
+      "asset_class": "equity",
+      "sector": "emerging",
+      "risk_rating": 4,
+      "liquidity_days": 2,
+      "complex_product": false,
+      "min_horizon_years": 5,
+      "start_price": "40.00",
+      "beta": 1.3,
+      "annual_drift": 0.1,
+      "idio_vol": 0.25
+    },
+    {
+      "symbol": "GOLD",
+      "asset_class": "commodity",
+      "sector": "commodities",
+      "risk_rating": 3,
+      "liquidity_days": 1,
+      "complex_product": false,
+      "min_horizon_years": 2,
+      "start_price": "190.00",
+      "beta": -0.1,
+      "annual_drift": 0.04,
+      "idio_vol": 0.15
+    },
+    {
+      "symbol": "OILF",
+      "asset_class": "commodity",
+      "sector": "commodities",
+      "risk_rating": 5,
+      "liquidity_days": 1,
+      "complex_product": true,
+      "min_horizon_years": 1,
+      "start_price": "30.00",
+      "beta": 0.7,
+      "annual_drift": 0.03,
+      "idio_vol": 0.35
+    },
+    {
+      "symbol": "REIT",
+      "asset_class": "real_estate",
+      "sector": "real_estate",
+      "risk_rating": 3,
+      "liquidity_days": 2,
+      "complex_product": false,
+      "min_horizon_years": 5,
+      "start_price": "55.00",
+      "beta": 0.8,
+      "annual_drift": 0.06,
+      "idio_vol": 0.15
+    },
+    {
+      "symbol": "PRVRE",
+      "asset_class": "real_estate",
+      "sector": "real_estate",
+      "risk_rating": 4,
+      "liquidity_days": 60,
+      "complex_product": false,
+      "min_horizon_years": 7,
+      "start_price": "1000.00",
+      "beta": 0.4,
+      "annual_drift": 0.07,
+      "idio_vol": 0.08
+    },
+    {
+      "symbol": "LEV2X",
+      "asset_class": "equity",
+      "sector": "technology",
+      "risk_rating": 5,
+      "liquidity_days": 1,
+      "complex_product": true,
+      "min_horizon_years": 1,
+      "start_price": "15.00",
+      "beta": 2.4,
+      "annual_drift": 0.12,
+      "idio_vol": 0.3
+    },
+    {
+      "symbol": "PVTEQ",
+      "asset_class": "alternative",
+      "sector": "private_equity",
+      "risk_rating": 5,
+      "liquidity_days": 90,
+      "complex_product": true,
+      "min_horizon_years": 7,
+      "start_price": "500.00",
+      "beta": 1.0,
+      "annual_drift": 0.12,
+      "idio_vol": 0.12
+    },
+    {
+      "symbol": "HEDGE",
+      "asset_class": "alternative",
+      "sector": "hedge_fund",
+      "risk_rating": 4,
+      "liquidity_days": 30,
+      "complex_product": true,
+      "min_horizon_years": 3,
+      "start_price": "200.00",
+      "beta": 0.3,
+      "annual_drift": 0.06,
+      "idio_vol": 0.08
+    }
+  ]
+}

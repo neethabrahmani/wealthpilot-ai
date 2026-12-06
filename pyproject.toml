@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wealthpilot"
+version = "0.1.0"
+description = "Autonomous multi-client portfolio management with fail-closed compliance (Yubi Challenge, Problem 5)"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+# The application has no third-party runtime dependencies (Python standard library only).
+dependencies = []
+
+[project.optional-dependencies]
+# Exact pins; the full transitive set is frozen in requirements.lock
+test = ["pytest==9.1.1", "hypothesis==6.170.29"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "e2e: end-to-end runs of the complete application (CLI subprocess, Docker)",
+]
