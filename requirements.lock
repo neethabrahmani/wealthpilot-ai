@@ -1,0 +1,8 @@
+# Fully pinned, transitive dependency set (generated with `pip freeze`, Python 3.12/3.13).
+hypothesis==6.170.29
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
+pytest==9.1.1
+sortedcontainers==2.4.0
