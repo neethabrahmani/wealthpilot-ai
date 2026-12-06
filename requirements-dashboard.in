@@ -1,0 +1,6 @@
+# Dashboard + test tools. Compile: pip-compile --generate-hashes --strip-extras --allow-unsafe
+streamlit==1.68.0
+hypothesis==6.170.29
+pytest==9.1.1
+# Windows-only dependency of pytest/click, pinned so --require-hashes also works on Windows
+colorama==0.4.6

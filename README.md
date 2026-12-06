@@ -96,11 +96,15 @@ src/wealthpilot/
   portfolio/    risk model, allocation optimiser, rebalancing planner
   agents/       MarketData, Risk, ComplianceMonitor, PortfolioManager, Execution
   simulation/   orchestrator and metrics
+  datasets/     validated CSV/JSON uploads -> the engine's own input types (dashboard)
+  service.py    runs the engine + CLI-identical safety checks;  views.py: read-only result tables
   run.py        CLI behind `make run` / Docker;  datagen.py: inspect generated data
+dashboard/      Streamlit app (optional; presentation only)
+examples/       example upload dataset + blank templates (generated: make examples)
 config/         scenario (seeds), market, clients, strategy JSON
 tests/          unit/ invariants/ integration/ adversarial/ e2e/  (+ shared factories, oracle)
 docs/           requirements mapping, module guides, AI assistance audit log
-Dockerfile  Makefile  pyproject.toml  requirements.lock (hash-pinned)  SUBMISSION.md
+Dockerfile  Makefile  pyproject.toml  requirements.lock / requirements-dashboard.lock (hash-pinned)  SUBMISSION.md
 ```
 
 ## 7. Installation and execution
@@ -135,6 +139,18 @@ make verify                                           # re-verify the audit file
 - `1`: **safety failure**: the engine halted, the audit chain failed verification, or a trade created or worsened a breach. The reason is printed to stderr.
 - `2`: invalid input (missing or invalid configuration, unwritable output folder), with a clear message.
 
+### Interactive dashboard (optional)
+A Streamlit dashboard runs the **same engine**. You can load the synthetic sample, upload your own
+clients, holdings and market data (CSV or JSON, validated and previewed before anything runs), or use
+your own clients with the synthetic market. It shows portfolio analytics, compliance (with passive
+breaches kept separate from trade-caused ones) and the verified audit trail.
+```bash
+make dashboard-install     # hash-pinned: requirements-dashboard.lock
+make dashboard             # http://localhost:8501
+```
+Schemas, templates, the example dataset and known limitations: [`docs/dashboard.md`](docs/dashboard.md).
+The CLI and Docker image above do not need it.
+
 ## 8. Configuration and seeds
 A **scenario** file (`config/scenario.default.json`) names the seeds and three configuration files:
 
@@ -154,6 +170,7 @@ make install       # pip install --require-hashes -r requirements.lock  (pytest,
 make test          # the full suite, about 4-5 min (287 tests)
 make test-fast     # everything except the end-to-end runs
 make test-docker   # also builds and runs the Docker image (needs network access to PyPI)
+make test-dashboard  # upload validation + dashboard tests (needs: make dashboard-install)
 ```
 
 | Suite | What it proves |
@@ -162,6 +179,8 @@ make test-docker   # also builds and runs the Docker image (needs network access
 | `tests/invariants` | Hypothesis properties: no bad trade ever fills; rejections never change state; determinism; targets always valid; **no fill creates or worsens a breach at true prices under hidden price jumps ×0.1–×10** (with a negative control) |
 | `tests/integration` | 50 × 504 runs; an independent oracle replays and re-checks **every fill** (suitability, fresh price, limits at the system's valuation *and* at true prices) and reconciles every ledger |
 | `tests/adversarial` | hostile order streams, a compromised gate, a rogue agent, mid-run policy downgrades, extreme market and data |
+| `tests/datasets` | uploads: every validation rule, CSV = JSON, conversion to engine inputs, an independent re-check of every fill made from uploaded data, restrictions and fail-closed with uploads, tamper detection, determinism |
+| `tests/dashboard` | the Streamlit app headless (AppTest): every page, upload → preview → confirm → run, sample run identical to `make run` (skipped without Streamlit) |
 | `tests/e2e` | the real CLI as a subprocess within the 3-minute budget; byte-identical reruns; other seeds; malformed inputs give exit 2; a deliberately broken engine gives exit 1; Docker (opt-in) |
 
 ## 10. Sample output (`make run`, default seeds, Python 3.13.18; real output)

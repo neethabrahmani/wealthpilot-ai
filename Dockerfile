@@ -25,6 +25,7 @@ COPY pyproject.toml ./
 COPY config ./config
 COPY src ./src
 COPY tests ./tests
+COPY examples ./examples
 
 # Output directory (a mount point). The image deliberately runs as root by default: with a
 # dedicated non-root user, a plain `docker run -v "$PWD/out:/app/out" ...` failed with

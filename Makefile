@@ -2,12 +2,14 @@
 #   make run          full simulation: 50 clients x 504 trading days (system + baseline), < 3 minutes
 #   make test         full automated test suite (needs: make install)
 #   make docker-run   same as `make run`, inside the pinned Docker image
+#   make dashboard    interactive dashboard (needs: make dashboard-install)
 PY      ?= python3
 OUT     ?= out
 IMAGE   ?= wealthpilot:latest
 SEEDS   ?=
 
-.PHONY: help run verify install test test-fast docker-build docker-run docker-test test-docker
+.PHONY: help run verify install test test-fast docker-build docker-run docker-test test-docker \
+        dashboard-install dashboard test-dashboard examples
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -41,3 +43,15 @@ docker-test: docker-build
 
 test-docker:  ## end-to-end Docker test (builds the image; needs network access to PyPI)
 	WEALTHPILOT_TEST_DOCKER=1 $(PY) -m pytest -m e2e -k docker
+
+dashboard-install:  ## Streamlit + test tools, hash-pinned (a superset of requirements.lock)
+	$(PY) -m pip install --require-hashes -r requirements-dashboard.lock
+
+dashboard:  ## open http://localhost:8501
+	PYTHONPATH=src $(PY) -m streamlit run dashboard/app.py --browser.gatherUsageStats false
+
+test-dashboard:  ## dataset + dashboard tests (needs: make dashboard-install)
+	$(PY) -m pytest tests/datasets tests/dashboard
+
+examples:  ## regenerate examples/ (sample dataset + blank templates) from the generator
+	PYTHONPATH=src $(PY) -m wealthpilot.datasets.templates --out examples
