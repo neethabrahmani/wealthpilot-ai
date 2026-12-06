@@ -151,7 +151,7 @@ values exit with code 2.
 ## 9. Testing
 ```bash
 make install       # pip install --require-hashes -r requirements.lock  (pytest, hypothesis)
-make test          # the full suite, about 3.5 min
+make test          # the full suite, about 4-5 min (287 tests)
 make test-fast     # everything except the end-to-end runs
 make test-docker   # also builds and runs the Docker image (needs network access to PyPI)
 ```

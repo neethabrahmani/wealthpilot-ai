@@ -55,7 +55,7 @@ Python 3.13.18, Linux x86_64, single thread, seeds 20261206/50.
 | Median max drawdown | −15.7% | −19.7% |
 
 - **Other seeds** (7/11, 2024/99, 31337/5): 0 trade-caused breaches; passive breach client-days 14, 10 and 18.
-- **Runtime and throughput:** `make run` 24.0 s, Docker 28.6 s; 1,631 client-days/s.
+- **Runtime and throughput:** `make run` 23.4 s, Docker 27.0 s; 1,631 client-days/s.
 - **Order latency:** p50 576 µs, p99 1.1 ms.
 - **Assumption:** fresh quotes are true prices.
 
