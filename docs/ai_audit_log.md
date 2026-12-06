@@ -67,3 +67,49 @@ The candidate reviews and approves each phase. Rules for this project: no fabric
 ### 9. Property test covered only the "happy" branch (repeat of lesson 3)
 - `test_generated_data_is_consumable_by_gate` passed, but Hypothesis statistics showed **100%** of examples took the "approved" branch, because bad quotes are about 1% of the default data. The missing, stale and halted branches were never run.
 - **Fix:** the property uses a dirty-data configuration. Measured branch mix: 70.0% approved, 27.3% rejected for a bad price, 2.7% rejected for liquidity.
+
+---
+
+## Phase 3: Autonomous agents, allocation, rebalancing, orchestration
+
+### 10. Phase 2 integration oracle broke after the stale-price change (Decision 1)
+- **What happened:** after the engine began valuing holdings with the last known price (Decision 1(b)), the Phase 2 integration test's oracle still valued portfolios with the *raw feed*. It raised `InvariantViolation: cannot value EMEQ` on a day EMEQ's quote was missing.
+- **Fix:** the oracle uses the same valuation view the engine uses (`engine.valuation_snapshot`), and for buys it additionally checks the worst case of stale prices. The gate itself was not changed to make the test pass.
+
+### 11. Market-stress estimator biased by its first observation (statistics bug)
+- **What the AI wrote:** the fast and slow EWMA variances of the equity index started from the *first squared return*.
+- **Why it was wrong:** one quiet first day makes the slow average almost zero, so for months the fast/slow ratio was huge. In the first 60 days **40 were classed as "stressed" or "crisis"** while the market was calm, and every client was needlessly de-risked.
+- **How it was found:** printing the daily market-state log in the first full run, before writing tests.
+- **Fix:** both averages start from the *prior* equity-index variance. Full run afterwards: 478 normal and 26 stressed days. Regression test: `test_quiet_start_does_not_flag_stress`.
+
+### 12. Water-filling optimiser could break a group cap (algorithm bug)
+- **What the AI wrote:** `waterfill` stopped as soon as no item was "free" any more.
+- **Why it was wrong:** two items frozen at their own position caps in different steps can together exceed a shared sector or asset-class cap. A 3,000-case fuzz test found **71 violations (2.4%)**, for example GOLD + OILF = 0.126 against a cap of 0.099.
+- **Fix:** every group is re-checked on every pass, all members of a violated group (including frozen ones) are scaled down, and a final enforcement pass can only scale *down*. Measured afterwards: 0 violations in 10,000 fuzz cases and for all 50 clients. Regression: `test_waterfill_fuzz_caps_always_hold`.
+- An earlier design flaw (only the unfrozen members of a group were scaled) was spotted by reasoning before any test ran and fixed in the same change.
+
+### 13. Planner bought into breaches and trimmed too late (design flaw)
+- **What the AI wrote:** the planner proposed buys on days with a breach, and trimmed only once a weight had already *crossed* its cap.
+- **Why it was wrong:** (1) any buy during a breach costs a fee, which lowers NAV and raises the breached weight, so the gate rejected every one. (2) The drift band (2%) was wider than the headroom between the target (0.9 × cap) and the cap, so drift alone produced breaches.
+- **Fix:** preventive *near-limit* trims (weight above 0.95 × cap is trimmed back to 0.9 × cap), and no buys on flagged days. Retries fell from 4,328 to 18 and rejections from 13,874 to 5,996. That was still far too many: see 14.
+
+### 14. Corrective trims were silently skipped, leaving clients in breach for months (logic bug)
+- **What the AI wrote:** a sell was marked "corrective" only if the corrective cap was *lower than the target*.
+- **Why it was wrong:** the optimiser already sets targets at exactly 0.9 × cap. The corrective cap then *equalled* the target, so the trim was treated as an ordinary drift sell and skipped as being inside the drift band. One client (C037) spent 385 of 504 days in breach. In addition, drift sells of *other* holdings on breach days were always rejected (the fee raises the breached weight).
+- **How it was found:** the rejected orders were 97% *sells* (5,971 sells against 25 buys), which a buy-side explanation could not account for. A per-client trace of C037 then showed days 12–19 in breach with an empty plan.
+- **Fix:** a holding is "corrective" whenever its weight is above its corrective cap. On breach days only exits and corrective sells are proposed. Result: breach client-days **4,702 → 44** and rejections **5,996 → 26**. Regressions: `test_target_at_buffered_cap_still_trims_when_near_limit` and `test_on_breach_days_only_corrective_sells_are_proposed`, plus `test_fee_makes_unrelated_sell_worsen_a_breach`, which shows the gate behaviour behind it.
+
+### 15. Planner proposed buys that a liquidity shock had made unsuitable
+- Targets are recomputed every 21 days, but a liquidity shock can make an instrument unsuitable *today*. The gate correctly rejected 12 such buys (`SUIT_LIQUIDITY`).
+- **Fix:** the planner pre-checks today's suitability before proposing a buy. The gate still makes the decision. Afterwards there were 0 `SUIT_LIQUIDITY` rejections in the default run.
+
+### 16. Hidden breaches under extreme data, and a "fix" that made things worse
+- **What the adversarial test found:** in an extreme scenario (10% missing and 10% stale quotes, stale for up to 15 days, a crash or rally on 2% of days), on **2 client-days** the day's trades made a limit *worse when measured at true prices*. The system never sees those prices.
+- **Cause:** SMCAP jumped +29% in one day while its quote was missing. That is far outside the gate's worst-case band (5% × √age), so a breach existed but was invisible. A risk-*reducing* sell of another holding then paid a fee, which nudged the hidden breach up by 2.6 × 10⁻⁶.
+- **First attempt (kept):** while any holding is valued at a stale price, defer drift sells and propose only exits and corrective sells. The extreme count stayed at 2; the default scenario stayed at 0.
+- **Second attempt (reverted):** also defer preventive trims and ordinary exits on stale days. Measured: **worse**, with 5 cases instead of 2 and breach-days up from 31 to 86, because positions drifted into real breaches. It was reverted, and the reasoning is documented in the code.
+- **Outcome:** this is reported as a measured residual risk of valuing with last-known prices, not hidden. The test asserts that every such case (1) involves a breach that was hidden by missing or stale data, (2) is fee-sized (< 0.01 percentage points) and (3) is rare (≤ 0.1% of client-days). The default and three other seeds show 0 cases.
+
+### 17. Small mistakes in AI-written tests
+- A test meant to show "only the breached holding may be sold" used a portfolio in which the *other* holding was also in breach (58% against a 10% position cap). The test failed for the right reason, and the scenario was rebuilt.
+- A test used `report.order`, a field that `ExecutionReport` does not have (the API was guessed rather than read). It was fixed to use `report.fill` and `report.order_id`.

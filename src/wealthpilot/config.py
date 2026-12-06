@@ -9,6 +9,7 @@ from pathlib import Path
 from wealthpilot.clients import ClientAccount, ClientGenConfig, generate_clients
 from wealthpilot.market import MarketConfig, MarketPath, MarketSimulator
 from wealthpilot.market.config import ConfigError
+from wealthpilot.strategy import StrategyConfig
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
 DEFAULT_SCENARIO = CONFIG_DIR / "scenario.default.json"
@@ -20,6 +21,7 @@ class Scenario:
     client_seed: int
     market: MarketConfig
     clients: ClientGenConfig
+    strategy: StrategyConfig | None = None
 
     @classmethod
     def load(cls, path: str | Path = DEFAULT_SCENARIO) -> "Scenario":
@@ -33,6 +35,7 @@ class Scenario:
                 client_seed=int(d["client_seed"]),
                 market=MarketConfig.load(base / d["market_config"]),
                 clients=ClientGenConfig.load(base / d["client_config"]),
+                strategy=StrategyConfig.load(base / d["strategy_config"]) if "strategy_config" in d else None,
             )
         except KeyError as exc:
             raise ConfigError(f"missing scenario key {exc}") from exc
